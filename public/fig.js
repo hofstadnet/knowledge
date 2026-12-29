@@ -72,7 +72,7 @@ function defs() {
 const DOTS_PER_LINE = 4, DOTS_MAX = 32;
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Små prikker som glir langs hver strømlinje (path med klassen k-stream), i laget linja står i. k-up: varm luft som stiger. */
+/** Små prikker som glir langs hver strømlinje (path med klassen k-stream), i laget linja står i. k-up: varm luft som stiger, k-down: kald luft som synker eller renner ned. */
 function particles(svg, figId) {
   if (calm()) return;
   let n = 0;
@@ -84,7 +84,7 @@ function particles(svg, figId) {
     try { len = p.getTotalLength() || len; } catch { /* ikke målt før den vises */ }
     const dur = Math.max(3, Math.min(9, len / 110));
     for (let k = 0; k < DOTS_PER_LINE && n < DOTS_MAX; k++, n++) {
-      const c = svgEl('circle', { r: 3, class: p.classList.contains('k-up') ? 'k-particle k-particle-up' : 'k-particle', 'data-particle': '' });
+      const c = svgEl('circle', { r: 3, class: p.classList.contains('k-up') ? 'k-particle k-particle-up' : p.classList.contains('k-down') ? 'k-particle k-particle-down' : 'k-particle', 'data-particle': '' });
       const m = svgEl('animateMotion', { dur: `${dur.toFixed(2)}s`, repeatCount: 'indefinite', begin: `${(-k * dur / DOTS_PER_LINE).toFixed(2)}s`, rotate: 'auto' });
       m.append(svgEl('mpath', { href: `#${id}` }));
       c.append(m);

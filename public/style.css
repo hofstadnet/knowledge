@@ -193,6 +193,7 @@ figure { margin: 0; }
   .is-on .k-spin { transform-box: fill-box; transform-origin: center; animation: k-spin 3.2s linear infinite; }
   .is-on .k-sinking { animation: k-sinking 3s ease-in-out infinite; }
   .is-on .k-pulse { animation: k-pulse 2.6s ease-in-out infinite; }
+  .is-on .k-rain { animation: k-fall .9s linear infinite; }
 }
 @media (prefers-reduced-motion: reduce) { .fig-layer { transition: none; } }
 @keyframes k-dash { to { stroke-dashoffset: -36; } }
@@ -200,6 +201,7 @@ figure { margin: 0; }
 @keyframes k-shimmer { 0%, 100% { transform: translateY(0); opacity: .6; } 50% { transform: translateY(-6px); opacity: 1; } }
 @keyframes k-spin { to { transform: rotate(360deg); } }
 @keyframes k-sinking { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(6px); } }
+@keyframes k-fall { to { stroke-dashoffset: -22; } }
 @keyframes k-pulse { 0%, 100% { fill-opacity: .14; } 50% { fill-opacity: .3; } }
 
 /* Finishen: fargeforløp, skygge og glød (defs i fig.js). Stoppene følger lys og mørk visning. */
@@ -229,6 +231,24 @@ figure { margin: 0; }
 .k-s-th-low { stop-color: var(--k-heat); stop-opacity: .55; } .k-s-th-mid { stop-color: var(--k-warm); stop-opacity: .32; }
 .k-s-th-top { stop-color: var(--k-cool); stop-opacity: .22; }
 .k-stream.k-up { stroke: var(--k-heat); stroke-opacity: .55; stroke-width: 1.6; }
+.k-stream.k-down { stroke: var(--k-cool); stroke-opacity: .7; stroke-width: 1.8; }
+.k-particle-down { fill: var(--k-cool); }
+.k-rain { stroke: var(--k-cool); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 7; fill: none; }
+.k-haze { fill: var(--k-axis); fill-opacity: .3; filter: url(#k-f-blur); }
+.k-cold { fill: var(--k-cool); fill-opacity: .24; }
+.k-warm-air { fill: var(--k-warm); fill-opacity: .2; }
+.k-front { stroke: var(--k-inv); stroke-width: 2.5; fill: none; stroke-linecap: round; }
+.k-cirrus { stroke: var(--k-cloud-edge); stroke-width: 2.5; fill: none; stroke-linecap: round; opacity: .8; }
+.k-veil { fill: var(--k-cloud); fill-opacity: .3; filter: url(#k-f-blur); }
+.k-halo { stroke: var(--k-sun); stroke-width: 2; fill: none; stroke-opacity: .6; }
+.k-moon { fill: var(--k-snow); stroke: var(--k-axis); stroke-width: 1; }
+.k-curve { stroke: var(--k-label); stroke-width: 3; fill: none; stroke-linejoin: round; }
+.k-dew { stroke: var(--k-lift); stroke-width: 2.5; fill: none; stroke-dasharray: 3 5; stroke-linecap: round; }
+.k-parcel { stroke: var(--k-heat); stroke-width: 2.5; fill: none; stroke-dasharray: 9 5; }
+.k-parcel-wet { stroke: var(--k-cool); stroke-width: 2.5; fill: none; stroke-dasharray: 9 5; }
+.k-path { stroke: var(--k-label); stroke-width: 2; fill: none; stroke-dasharray: 2 6; stroke-linecap: round; }
+.k-field { fill: var(--k-lift); fill-opacity: .25; stroke: var(--k-lift); stroke-width: 1.5; }
+.k-zone { fill: var(--k-inv); fill-opacity: .12; stroke: var(--k-inv); stroke-width: 1.5; stroke-dasharray: 6 4; }
 
 @media (prefers-reduced-motion: no-preference) {
   .fig-layer.is-on .k-cloud { transform-box: fill-box; transform-origin: 50% 100%; animation: k-grow 1.4s cubic-bezier(.2, .8, .2, 1) both; }
