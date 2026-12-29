@@ -1,0 +1,122 @@
+name: Build
+
+# Sjekker hver pull request og main, og publiserer fra main når alt er grønt.
+#  - build: signaturene på npm-pakkene, enhetstester, nettlesertester med oppdiktet innhold og Workeren pakket uten å
+#    publisere. På main lastes den pakkede Workeren opp, så publiseringen bruker nøyaktig det som ble testet.
+#  - deploy: publiserer Workeren hofstadnet-knowledge i miljøet «production», bare fra main. Databasen og bøtta lages
+#    av scripts/setup.ps1 fra PC-en; her slås id-en til databasen opp (D1 Read). OWNER_EMAIL kommer fra miljøet og
+#    ACCESS_AUD fra repovariabelen, og sendes til wrangler på stdin. Står repovariabelen DEPLOY_PAUSED til «true», eller
+#    mangler CLOUDFLARE_ACCOUNT_ID, publiseres ingenting.
+# Bare deploy har hemmeligheter. Miljøet tillater bare main, så ingen branch eller pull request får tokenet.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # Installerer nøyaktig det låsefilen sier, uten å kjøre installasjonsskript fra pakkene.
+      - run: npm ci --ignore-scripts
+
+      - name: Signaturer på npm-pakkene
+        run: |
+          for i in 1 2 3; do npm audit signatures && exit 0; sleep 15; done; exit 1
+
+      - name: Enhetstester
+        run: npm run test:unit
+
+      - name: Nettleseren
+        run: npx playwright install --with-deps chromium
+
+      - name: Nettlesertester
+        run: npm run test:e2e -- --trace off
+
+      - name: Workeren kan pakkes
+        run: npm run vendor && npx wrangler deploy --dry-run --outdir worker-bundle
+
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worker
+          path: worker-bundle/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: >-
+      ${{ vars.DEPLOY_PAUSED != 'true' && vars.CLOUDFLARE_ACCOUNT_ID != '' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      # Bare for wrangler.jsonc og wrangler i låsefilen. Koden som publiseres, kommer fra build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci --ignore-scripts
+
+      # GIF-koderen til public/vendor/, som lastes opp med resten av public/
+      - run: npm run vendor
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: worker
+          path: worker-bundle
+
+      # Id-en er ikke hemmelig, men står ikke i repoet: den settes inn i wrangler.jsonc her.
+      - name: Databasen
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          api() { printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" | curl -sf --max-time 20 -H @- "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/$1"; }
+          db=$(api "d1/database?name=hofstadnet-knowledge" | jq -r '[.result[] | select(.name == "hofstadnet-knowledge") | .uuid][0] // empty') || db=""
+          [[ "$db" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Fant ikke databasen hofstadnet-knowledge. Kjør scripts/setup.ps1 (README.md)."; exit 1; }
+          node -e 'const f="wrangler.jsonc",fs=require("fs");const s=fs.readFileSync(f,"utf8");const t=s.replace("\"database_name\": \"hofstadnet-knowledge\" }","\"database_name\": \"hofstadnet-knowledge\", \"database_id\": \""+process.argv[1]+"\" }");if(t===s)process.exit(1);fs.writeFileSync(f,t)' "$db"
+          echo "Databasen er funnet."
+
+      # OWNER_EMAIL og ACCESS_AUD legges inn i samme versjon som koden, hver gang. Verdiene sendes på stdin, aldri som
+      # argument eller fil, og skrives aldri til logg. Mangler ACCESS_AUD, slipper bare ingen inn (siden står bak
+      # den samlede siden).
+      - name: Publiser
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          ACCESS_AUD: ${{ vars.ACCESS_AUD }}
+        run: |
+          set -o pipefail
+          node -e 'const e=process.env,o={};for(const k of ["OWNER_EMAIL","ACCESS_AUD"])if(e[k])o[k]=e[k];process.stdout.write(JSON.stringify(o))' \
+            | npx wrangler deploy worker-bundle/index.js --no-bundle --secrets-file /dev/stdin

@@ -1,0 +1,121 @@
+// Hva innholdet i databasen kan inneholde (src/store.js). Alt sjekkes før det lagres, og siden tegner det igjen med
+// textContent og createElementNS (public/fig.js), så tekst aldri blir HTML.
+//
+// - subject (fag): { title, about, icon? }
+// - level (nivå, forelder er faget): { title, about }
+// - lesson (leksjon, forelder er nivået): { title, ref?, text[], points[], fig?, try[{ label, href }], quiz[{ q, a }] }
+//   ref: hvilket krav i pensumet den dekker. href er relativ til den samlede siden (../vaeret/termikk) eller en annen
+//   leksjon (#/leksjon/<id>), aldri en full adresse.
+// - fig (tegning): { title, alt, viewBox, base[el], layers[{ id, label, text, els[el] }] }. Et element er
+//   [tag, { attributter }, ...barn], der et barn er et element eller en tekst. Bare tagger og attributter fra listene
+//   under: ingen lenker, skript, bilder eller hendelser.
+// - exercise (øvelse på en ekte dag, forelder er faget): { title, about, before[], after[] }
+// - page (fri side, f.eks. kildene og forbeholdet): { title, text[], links[{ label, url }] }. url er bare https.
+
+export const KINDS = ['subject', 'level', 'lesson', 'fig', 'exercise', 'page'];
+
+export const TAGS = new Set(['g', 'path', 'line', 'polyline', 'polygon', 'rect', 'circle', 'ellipse', 'text', 'tspan']);
+export const ATTRS = new Set(['d', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'points',
+  'class', 'transform', 'text-anchor', 'dx', 'dy']);
+const NUM_ATTR = /^-?\d{1,5}(\.\d{1,3})?$/;
+const PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]{1,4000}$/;
+const POINTS = /^[0-9.,\s-]{1,2000}$/;
+const CLASS = /^[a-z0-9][a-z0-9 -]{0,80}$/;
+const TRANSFORM = /^((translate|rotate|scale)\(\s*-?[\d.]+(\s*[, ]\s*-?[\d.]+){0,2}\s*\)\s*){1,3}$/;
+const VIEWBOX = /^-?\d{1,4}(\s+-?\d{1,4}){3}$/;
+const LIMIT_ELS = 3000;
+
+const str = (v, max, what) => {
+  if (typeof v !== 'string' || !v.trim() || v.length > max) throw new RangeError(`${what}: tekst på høyst ${max} tegn`);
+  return v.trim();
+};
+const opt = (v, max, what) => (v == null || v === '' ? null : str(v, max, what));
+const arr = (v, max, what, f) => {
+  if (v == null) return [];
+  if (!Array.isArray(v) || v.length > max) throw new RangeError(`${what}: liste med høyst ${max}`);
+  return v.map(f);
+};
+
+/** Relativ adresse inne på den samlede siden: ../vaeret/termikk, #/leksjon/hang, ./. Aldri skjema eller vert. */
+export function relHref(v) {
+  const s = str(v, 200, 'href');
+  if (/[:\\\s]/.test(s) || s.startsWith('//')) throw new RangeError('href: bare relative adresser');
+  return s;
+}
+const httpsUrl = (v) => {
+  const s = str(v, 300, 'url');
+  let u;
+  try { u = new URL(s); } catch { throw new RangeError('url: ugyldig'); }
+  if (u.protocol !== 'https:' || u.username || u.password) throw new RangeError('url: bare https');
+  return u.href;
+};
+
+/** Ett element i en tegning, sjekket og renset. count teller elementene i hele tegningen. */
+export function checkEl(el, count = { n: 0 }, depth = 0) {
+  if (typeof el === 'string') return str(el, 200, 'tekst i tegningen');
+  if (!Array.isArray(el) || el.length < 1) throw new RangeError('element: [tag, attributter, ...barn]');
+  if (++count.n > LIMIT_ELS || depth > 8) throw new RangeError('tegningen er for stor');
+  const [tag, attrs = {}, ...kids] = el;
+  if (!TAGS.has(tag)) throw new RangeError(`ukjent tag: ${String(tag).slice(0, 20)}`);
+  if (typeof attrs !== 'object' || Array.isArray(attrs) || attrs === null) throw new RangeError('attributter: objekt');
+  const out = {};
+  for (const [k, raw] of Object.entries(attrs)) {
+    if (!ATTRS.has(k)) throw new RangeError(`ukjent attributt: ${k.slice(0, 20)}`);
+    const v = String(raw);
+    const ok = k === 'd' ? PATH.test(v) : k === 'points' ? POINTS.test(v) : k === 'class' ? CLASS.test(v)
+      : k === 'transform' ? TRANSFORM.test(v) : k === 'text-anchor' ? /^(start|middle|end)$/.test(v) : NUM_ATTR.test(v);
+    if (!ok) throw new RangeError(`ugyldig verdi for ${k}`);
+    out[k] = v;
+  }
+  if (kids.some((k) => typeof k === 'string') && tag !== 'text' && tag !== 'tspan') throw new RangeError('tekst bare i text og tspan');
+  return [tag, out, ...kids.map((k) => checkEl(k, count, depth + 1))];
+}
+
+const CHECK = {
+  subject: (b) => ({ title: str(b.title, 80, 'title'), about: opt(b.about, 400, 'about'), icon: opt(b.icon, 30, 'icon') }),
+  level: (b) => ({ title: str(b.title, 80, 'title'), about: opt(b.about, 600, 'about') }),
+  lesson: (b) => ({
+    title: str(b.title, 120, 'title'),
+    ref: opt(b.ref, 300, 'ref'),
+    text: arr(b.text, 30, 'text', (s) => str(s, 2000, 'text')),
+    points: arr(b.points, 20, 'points', (s) => str(s, 400, 'points')),
+    fig: b.fig == null ? null : (/^[a-z0-9][a-z0-9-]{0,59}$/.test(b.fig) ? b.fig : (() => { throw new RangeError('fig: id'); })()),
+    try: arr(b.try, 8, 'try', (t) => ({ label: str(t?.label, 80, 'try.label'), href: relHref(t?.href) })),
+    quiz: arr(b.quiz, 20, 'quiz', (q) => ({ q: str(q?.q, 600, 'quiz.q'), a: str(q?.a, 1500, 'quiz.a') })),
+  }),
+  fig: (b) => {
+    const count = { n: 0 };
+    if (!VIEWBOX.test(String(b.viewBox))) throw new RangeError('viewBox: fire tall');
+    const ids = new Set();
+    return {
+      title: str(b.title, 120, 'title'),
+      alt: str(b.alt, 600, 'alt'),
+      viewBox: String(b.viewBox),
+      base: arr(b.base, 400, 'base', (e) => checkEl(e, count)),
+      layers: arr(b.layers, 12, 'layers', (l) => {
+        const id = String(l?.id ?? '');
+        if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) || ids.has(id)) throw new RangeError('layers.id: unik id');
+        ids.add(id);
+        return { id, label: str(l.label, 60, 'layers.label'), text: str(l.text, 800, 'layers.text'), els: arr(l.els, 400, 'layers.els', (e) => checkEl(e, count)) };
+      }),
+    };
+  },
+  exercise: (b) => ({
+    title: str(b.title, 120, 'title'),
+    about: opt(b.about, 800, 'about'),
+    before: arr(b.before, 20, 'before', (s) => str(s, 300, 'before')),
+    after: arr(b.after, 20, 'after', (s) => str(s, 300, 'after')),
+  }),
+  page: (b) => ({
+    title: str(b.title, 120, 'title'),
+    text: arr(b.text, 30, 'text', (s) => str(s, 2000, 'text')),
+    links: arr(b.links, 30, 'links', (l) => ({ label: str(l?.label, 200, 'links.label'), url: l?.url == null ? null : httpsUrl(l.url) })),
+  }),
+};
+
+/** Sjekker og renser kroppen for typen. Kaster RangeError med en kort forklaring. */
+export function checkBody(kind, body) {
+  if (!CHECK[kind]) throw new RangeError('ukjent type');
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RangeError('kroppen må være et objekt');
+  return CHECK[kind](body);
+}

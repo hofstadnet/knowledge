@@ -22,3 +22,13 @@ __pycache__/
 *.key
 *.p12
 *.pfx
+.state/
+worker-bundle/
+test-results/
+playwright-report/
+# Innholdet hører hjemme i databasen, ikke her (beslutning 0001)
+innhold/
+*.innhold.json
+public/vendor/
+.state-e2e/
+.wrangler/
