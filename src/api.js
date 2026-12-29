@@ -10,7 +10,7 @@ export async function tree(db, { owner = false } = {}) {
   const head = (x) => ({ id: x.id, title: x.title, published: x.published });
   return {
     subjects: subjects.map((s) => ({
-      ...head(s), about: s.about, icon: s.icon,
+      ...head(s), about: s.about, icon: s.icon, soon: !!s.soon,
       levels: levels.filter((l) => l.parent === s.id).map((l) => ({
         ...head(l), about: l.about,
         lessons: lessons.filter((x) => x.parent === l.id).map((x) => ({ ...head(x), ref: x.ref, fig: !!x.fig })),

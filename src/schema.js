@@ -1,7 +1,8 @@
 // Hva innholdet i databasen kan inneholde (src/store.js). Alt sjekkes før det lagres, og siden tegner det igjen med
 // textContent og createElementNS (public/fig.js), så tekst aldri blir HTML.
 //
-// - subject (fag): { title, about, icon? }
+// - subject (fag): { title, about, icon?, soon? }. icon: navnet på et ikon i public/ikoner.js. soon: vises som «Kommer»
+//   på forsiden, uten lenke, for fag som er planlagt.
 // - level (nivå, forelder er faget): { title, about }
 // - lesson (leksjon, forelder er nivået): { title, ref?, text[], points[], fig?, try[{ label, href }], quiz[{ q, a }] }
 //   ref: hvilket krav i pensumet den dekker. href er relativ til den samlede siden (../vaeret/termikk) eller en annen
@@ -74,7 +75,7 @@ export function checkEl(el, count = { n: 0 }, depth = 0) {
 }
 
 const CHECK = {
-  subject: (b) => ({ title: str(b.title, 80, 'title'), about: opt(b.about, 400, 'about'), icon: opt(b.icon, 30, 'icon') }),
+  subject: (b) => ({ title: str(b.title, 80, 'title'), about: opt(b.about, 400, 'about'), icon: opt(b.icon, 30, 'icon'), soon: b.soon === true }),
   level: (b) => ({ title: str(b.title, 80, 'title'), about: opt(b.about, 600, 'about') }),
   lesson: (b) => ({
     title: str(b.title, 120, 'title'),

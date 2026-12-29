@@ -19,11 +19,14 @@ const json = (data, status = 200, cache = 'no-store') => new Response(JSON.strin
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' },
 });
 
+// Ikonene fellespakken i Konto kjenner (shell/v1/icons.js). Andre fagikoner (public/ikoner.js) gir boka i menyen.
+const SHELL_ICONS = new Set(['vaeret', 'flylogg', 'status', 'kunnskap']);
+
 /** Menyen i delen: oversikten, ett punkt per fag, og innholdet for eieren. Tom uten tilgang. */
 export function menu(user, subjects = []) {
   if (!user || user.unavailable) return { v: PRODUKT_VERSION, items: [] };
   const items = [{ id: 'oversikt', label: 'Oversikt', href: '#/', icon: 'oversikt', group: 'Kunnskap' }];
-  for (const s of subjects.slice(0, 8)) items.push({ id: `fag-${s.id}`.slice(0, 40), label: s.title, href: `#/fag/${s.id}`, icon: s.icon || 'logg', group: 'Fag' });
+  for (const s of subjects.filter((x) => !x.soon).slice(0, 8)) items.push({ id: `fag-${s.id}`.slice(0, 40), label: s.title, href: `#/fag/${s.id}`, icon: SHELL_ICONS.has(s.icon) ? s.icon : 'kunnskap', group: 'Fag' });
   if (user.owner) items.push({ id: 'innhold', label: 'Innhold', href: '#/innhold', icon: 'innstillinger', group: 'Eier' });
   return { v: PRODUKT_VERSION, items: items.slice(0, 14) };
 }

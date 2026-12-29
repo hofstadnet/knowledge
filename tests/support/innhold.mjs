@@ -1,6 +1,7 @@
 // Oppdiktet prøveinnhold til testene og den lokale siden. Det ekte kursinnholdet står bare i databasen (beslutning 0001).
 export const ITEMS = [
   { kind: 'subject', id: 'prove-fag', sort: 1, published: true, body: { title: 'Prøvefag', about: 'Et fag til testene.' } },
+  { kind: 'subject', id: 'neste-fag', sort: 2, published: true, body: { title: 'Neste fag', about: 'Et planlagt fag.', icon: 'vinge', soon: true } },
   { kind: 'level', id: 'prove-niva', parent: 'prove-fag', sort: 1, published: true, body: { title: 'Første nivå', about: 'Det første.' } },
   { kind: 'level', id: 'prove-niva-2', parent: 'prove-fag', sort: 2, published: true, body: { title: 'Andre nivå', about: 'Det andre.' } },
   {

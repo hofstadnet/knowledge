@@ -2,7 +2,10 @@
 
 Typene og feltene står i `src/schema.js`. Eksempel med oppdiktet innhold: `tests/support/innhold.mjs`.
 
-- **subject** (fag): tittel, om, ikon.
+- **subject** (fag): tittel, om, ikon og `soon`. Ikonet er et navn fra `public/ikoner.js` (`vaeret`, `vinge`, `regler`,
+  `sikkerhet`, `utstyr`, `navigasjon`, `forstehjelp`, ellers boka). Med `soon: true` står faget som «Kommer» på forsiden,
+  uten lenke og uten punkt i menyen, så nye fag kan varsles før innholdet er klart. Forsiden lager ett kort per fag av
+  seg selv: nivåene, antall leksjoner og tegninger, «Start første leksjon» og øvelsene.
 - **level** (nivå i et fag): tittel og om. Rekkefølgen er `sort`.
 - **lesson** (leksjon i et nivå): tittel, krav i pensum (`ref`), avsnitt, punkter, tegning (`fig`), «Prøv selv»-lenker
   (relative, f.eks. `../vaeret/termikk`) og spørsmål med svar.

@@ -16,6 +16,12 @@ test('oversikten viser faget, og leksjonen bygger tegningen lag for lag', async 
   page.on('console', (m) => { if (m.type() === 'error' && !/konto\//.test(m.text())) errors.push(m.text()); });
   await page.goto('/#/');
   await expect(page.getByText('Prøvefag').first()).toBeVisible();
+  // Planlagte fag vises som «Kommer», uten lenke, og nivåene har egne rader
+  const soon = page.locator('.kn-subject.is-soon');
+  await expect(soon).toContainText('Neste fag');
+  await expect(soon).toContainText('Kommer');
+  await expect(soon.locator('a')).toHaveCount(0);
+  await expect(page.locator('.kn-level-row').first()).toBeVisible();
   await page.goto('/#/leksjon/prove-a');
   await expect(page.getByRole('heading', { name: 'Leksjon A' })).toBeVisible();
   const caption = page.locator('.fig-caption');

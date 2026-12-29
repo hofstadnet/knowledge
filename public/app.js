@@ -8,6 +8,7 @@
 import { renderFig } from './fig.js';
 import { exercise } from './ovelse.js';
 import { editor } from './innhold.js';
+import { ikon, nivaMerke } from './ikoner.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export function el(tag, cls, text, ...kids) {
@@ -43,25 +44,60 @@ function errorNote(e) {
 
 const draft = (x) => (x.published ? null : el('span', 'kn-draft', 'Utkast'));
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const lessonsOf = (s) => s.levels.flatMap((l) => l.lessons);
+
+/** Forsiden: hva Kunnskap er, hvordan den brukes, og ett kort per fag. Nye fag legges inn i databasen og kommer med
+ * her av seg selv, også de som er planlagt (soon). */
 function overview() {
-  const kids = [el('h1', 'page-title', 'Kunnskap')];
+  const kids = [el('section', 'kn-hero', null,
+    el('span', 'kn-hero-logo', null, ikon('bok')),
+    el('div', null, null, el('h1', 'page-title', 'Kunnskap'),
+      el('p', 'kn-lead', 'Kurs og guider for piloter. Velg et fag og jobb deg gjennom nivåene, alene eller sammen med gruppa i teoritimen.')))];
+  const how = [
+    ['tegning', 'Klikkbare tegninger', 'Bla lag for lag, bytt scenario og last ned som bilde eller GIF.'],
+    ['storskjerm', 'Storskjerm', 'Store tegninger for teoritimen. Piltastene blar, tasten S slår av og på.'],
+    ['sporsmal', 'Spørsmål før fasit', 'Svaret vises først når du trykker, så gruppa kan tenke selv.'],
+    ['ekte', 'Ekte dager', 'Øv på varsel og målinger fra Været for dager som har vært.'],
+  ];
+  kids.push(el('ul', 'kn-how', null, ...how.map(([i, t, d]) => el('li', null, null, el('span', 'kn-how-ico', null, ikon(i)), el('strong', null, t), el('span', null, d)))));
+  kids.push(el('h2', null, 'Fag'));
   if (!tree.subjects.length) kids.push(el('p', 'quiet', me?.owner ? 'Ingen fag ennå. Legg inn innhold under Innhold.' : 'Ingen fag ennå.'));
-  for (const s of tree.subjects) {
-    const card = el('section', 'kn-subject', null, el('h2', null, null, link(s.title, `#/fag/${s.id}`), draft(s)), s.about ? el('p', 'quiet', s.about) : null);
-    const lv = el('div', 'kn-levels');
-    for (const l of s.levels) lv.append(link(`${l.title} · ${l.lessons.length} ${l.lessons.length === 1 ? 'leksjon' : 'leksjoner'}`, `#/fag/${s.id}?niva=${l.id}`, 'kn-level-chip'));
-    card.append(lv);
-    kids.push(card);
-  }
+  const grid = el('div', 'kn-subjects');
+  for (const s of tree.subjects) grid.append(subjectCard(s));
+  kids.push(grid);
   const pages = tree.pages.map((p) => link(p.title, `#/side/${p.id}`));
   if (pages.length) kids.push(el('p', 'quiet kn-pages', null, ...pages.flatMap((a, i) => (i ? [' · ', a] : [a]))));
   main().replaceChildren(...kids);
 }
 
+function subjectCard(s) {
+  const head = el('div', 'kn-card-head', null, el('span', 'kn-subject-logo', null, ikon(s.icon)),
+    el('div', null, null, el('h3', null, null, s.soon ? s.title : link(s.title, `#/fag/${s.id}`), draft(s), s.soon ? el('span', 'kn-soon', 'Kommer') : null),
+      s.soon ? null : el('p', 'kn-stats', [plural(s.levels.length, 'nivå', 'nivåer'), plural(lessonsOf(s).length, 'leksjon', 'leksjoner'),
+        plural(lessonsOf(s).filter((x) => x.fig).length, 'tegning', 'tegninger')].join(' · '))));
+  const card = el('section', `kn-subject${s.soon ? ' is-soon' : ''}`, null, head, s.about ? el('p', 'kn-about', s.about) : null);
+  if (s.soon) return card;
+  const lv = el('ul', 'kn-level-list');
+  s.levels.forEach((l, i) => {
+    const a = link(null, `#/fag/${s.id}?niva=${l.id}`, 'kn-level-row');
+    a.append(nivaMerke(i, s.levels.length), el('span', 'kn-level-name', l.title), el('span', 'kn-level-n', plural(l.lessons.length, 'leksjon', 'leksjoner')), ikon('pil', 'kn-ico kn-go'));
+    lv.append(el('li', null, null, a));
+  });
+  card.append(lv);
+  const first = lessonsOf(s)[0];
+  const acts = el('div', 'kn-card-acts');
+  if (first) acts.append(link('Start første leksjon', `#/leksjon/${first.id}`, 'hn-btn primary'));
+  for (const e of s.exercises) acts.append(link(e.title, `#/ovelse/${e.id}`, 'hn-btn'));
+  if (acts.children.length) card.append(acts);
+  return card;
+}
+
 function subject(id, levelId) {
   const s = tree.subjects.find((x) => x.id === id);
   if (!s) return errorNote({ status: 404 });
-  const kids = [el('p', 'kn-crumb', null, link('Kunnskap', '#/'), ' › ', s.title), el('h1', 'page-title', s.title)];
+  if (s.soon) return errorNote({ status: 404 });
+  const kids = [el('p', 'kn-crumb', null, link('Kunnskap', '#/'), ' › ', s.title), el('div', 'kn-subject-head', null, el('span', 'kn-subject-logo', null, ikon(s.icon)), el('h1', 'page-title', s.title))];
   if (s.about) kids.push(el('p', 'quiet', s.about));
   // Nivåene som faner (samme innhold, ulik dybde), og leksjonene i nivået som kort
   const level = s.levels.find((l) => l.id === levelId) || s.levels[0];
@@ -69,8 +105,9 @@ function subject(id, levelId) {
     const seg = el('div', 'seg kn-seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', 'Nivå');
-    for (const l of s.levels) {
-      const b = link(l.title, `#/fag/${s.id}?niva=${l.id}`, 'seg-a');
+    for (const [i, l] of s.levels.entries()) {
+      const b = link(null, `#/fag/${s.id}?niva=${l.id}`, 'seg-a');
+      b.append(nivaMerke(i, s.levels.length), el('span', null, l.title));
       b.setAttribute('aria-current', String(l === level));
       seg.append(b);
     }
