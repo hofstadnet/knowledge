@@ -2,13 +2,14 @@
 // tekst fra kursene, så uten innlogging vises bare «Logg inn».
 //
 // Rutene etter #: #/ (oversikt), #/fag/<id>, #/leksjon/<id>, #/ovelse/<id>, #/side/<id>, #/innhold (eieren).
-// Storskjerm (knappen på leksjonen, eller tasten S): større tekst, uten meny, piltastene blar i lagene i tegningen og
-// mellom leksjonene, og svarene på spørsmålene er skjult til de åpnes.
+// Storskjerm (knappen på leksjonen, eller tasten S): leksjonen som lysbilder som fyller skjermen uten å rulle
+// (storskjerm.js). Piltastene blar i lagene i tegningen, mellom bildene og til neste leksjon. Esc lukker.
 
 import { renderFig } from './fig.js';
 import { exercise } from './ovelse.js';
 import { editor } from './innhold.js';
 import { ikon, nivaMerke } from './ikoner.js';
+import { deck } from './storskjerm.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export function el(tag, cls, text, ...kids) {
@@ -123,8 +124,17 @@ function subject(id, levelId) {
   main().replaceChildren(...kids);
 }
 
+let slides = null;
 async function lessonView(id) {
   const l = await get(`api/v1/lessons/${encodeURIComponent(id)}`);
+  pager = { prev: l.prev && `#/leksjon/${l.prev.id}`, next: l.next && `#/leksjon/${l.next.id}` };
+  if (document.body.classList.contains('kn-big')) {
+    slides = deck(main(), l, { el, renderFig,
+      next: l.next ? () => { location.hash = pager.next; } : null,
+      prev: l.prev ? () => { location.hash = pager.prev; } : null,
+      close: toggleBig });
+    return;
+  }
   const s = tree.subjects.find((x) => x.id === l.level?.subject);
   const kids = [el('p', 'kn-crumb', null, link('Kunnskap', '#/'), ' › ', s ? link(s.title, `#/fag/${s.id}?niva=${l.level.id}`) : null, l.level ? ` › ${l.level.title}` : null)];
   const big = el('button', 'hn-btn kn-big-btn', document.body.classList.contains('kn-big') ? 'Lukk storskjerm' : 'Storskjerm');
@@ -155,7 +165,6 @@ async function lessonView(id) {
   nav.append(l.prev ? link(`‹ ${l.prev.title}`, `#/leksjon/${l.prev.id}`, 'hn-btn') : el('span'), l.next ? link(`${l.next.title} ›`, `#/leksjon/${l.next.id}`, 'hn-btn primary') : el('span'));
   kids.push(nav);
   main().replaceChildren(...kids);
-  pager = { prev: l.prev && `#/leksjon/${l.prev.id}`, next: l.next && `#/leksjon/${l.next.id}` };
 }
 
 async function pageView(id) {
@@ -179,15 +188,17 @@ async function pageView(id) {
 let pager = null;
 function toggleBig() {
   const on = document.body.classList.toggle('kn-big');
-  const b = $('.kn-big-btn');
-  if (b) b.textContent = on ? 'Lukk storskjerm' : 'Storskjerm';
+  // Leksjonen tegnes på nytt: som lysbilder på storskjerm, som vanlig side ellers
+  if (document.body.dataset.route === 'leksjon') route();
   if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
   if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('kn-big')) toggleBig(); });
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, textarea, select') || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === 's' || e.key === 'S') { if ($('.kn-lesson-head')) toggleBig(); return; }
+  if (e.key === 's' || e.key === 'S') { if (document.body.dataset.route === 'leksjon') toggleBig(); return; }
+  if (e.key === 'Escape' && document.body.classList.contains('kn-big')) { toggleBig(); return; }
+  if (slides && document.body.classList.contains('kn-big')) { if (slides.key(e)) e.preventDefault(); return; }
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
   const fwd = e.key === 'ArrowRight';
   // Først lagene i tegningen, så neste leksjon
@@ -201,6 +212,8 @@ async function route() {
   const q = new URLSearchParams(query || '');
   pager = null;
   figCtl = null;
+  slides?.stop();
+  slides = null;
   document.body.dataset.route = path.split('/')[1] || 'oversikt';
   try {
     if (!me) me = await get('api/me');

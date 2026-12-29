@@ -24,6 +24,10 @@ Repoet har bare motoren. Tekst, spørsmål, tegninger, øvelser og kilder står 
   (`src/schema.js`, `public/fig.js`). De kan kopieres eller lastes ned som bilde og GIF med tittel og forklaring
   (`public/snap.js`). Finishen er felles og kommer fra motoren: fargeforløp i himmel og bakke, skygge og glød, lag som
   glir inn, skyer som vokser og partikler langs strømlinjene. Bevegelsen stopper med «redusert bevegelse».
+- Storskjerm (knappen på leksjonen eller tasten S) viser leksjonen som lysbilder som fyller skjermen uten å rulle
+  (`public/storskjerm.js`): teksten, tegningen og ett bilde per spørsmål. Piltastene blar i lagene, så til neste bilde
+  og neste leksjon. På et spørsmål viser første trykk svaret. Lang tekst deles i flere bilder og krymper til den får
+  plass. Esc lukker.
 
 ## Kom i gang
 
