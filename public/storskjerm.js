@@ -29,7 +29,7 @@ export function deck(root, l, { el, renderFig, next, prev, close }) {
   l.quiz.forEach((q, i) => slides.push({ kind: 'quiz', q, i }));
 
   let at = 0, figCtl = null, shown = false;
-  const stage = el('div', 'kn-stage');
+  const stage = el('div', 'kn-deck-stage');
   const bar = el('div', 'kn-bar');
   const count = el('span', 'kn-bar-no');
   const bPrev = el('button', 'hn-btn', '‹');

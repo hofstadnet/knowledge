@@ -56,3 +56,15 @@ test('scenarioer og lag som skjuler andre lag', () => {
   assert.throws(() => fig([{ id: 'l1', label: 'L', text: 't', hide: ['Ugyldig id'] }]), /hide/);
   assert.throws(() => fig([], [{ id: 'a', label: 'A', base: [['script', {}]] }]), /ukjent tag/);
 });
+
+test('eksempeldagen sjekker dato, stasjon og punktene i sporene', () => {
+  const ok = { title: 'Dag', date: '2025-06-15', place: 'Start', lat: 60, lon: 10, tracks: [{ label: 'Pilot 1', pts: [[60, 10, 500, 100], [60.1, 10.1, 900, 200]] }] };
+  const b = checkBody('day', ok);
+  assert.equal(b.tracks[0].me, false);
+  assert.equal(b.station, null);
+  assert.throws(() => checkBody('day', { ...ok, date: '15.06.2025' }), /date/);
+  assert.throws(() => checkBody('day', { ...ok, station: 'https://example.invalid' }), /station/);
+  assert.throws(() => checkBody('day', { ...ok, tracks: [{ label: 'Pilot 1', pts: [[60, 10, 500, 100]] }] }), /minst to/);
+  assert.throws(() => checkBody('day', { ...ok, tracks: [{ label: 'Pilot 1', pts: [[95, 10, 500, 100], [60, 10, 500, 200]] }] }), /utenfor/);
+  assert.throws(() => checkBody('day', { ...ok, lat: 'nord' }), /lat/);
+});

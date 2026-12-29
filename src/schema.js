@@ -13,9 +13,13 @@
 //   [tag, { attributter }, ...barn], der et barn er et element eller en tekst. Bare tagger og attributter fra listene
 //   under: ingen lenker, skript, bilder eller hendelser.
 // - exercise (øvelse på en ekte dag, forelder er faget): { title, about, before[], after[] }
+// - day (eksempeldag til en øvelse, forelder er øvelsen): { title, date, place, lat, lon, elev?, station?, about?,
+//   summary[], story[], before[], after[], tracks[{ label, me?, pts[[lat, lon, høyde, sekund]] }] }. En dag eieren har
+//   valgt ut og analysert: varsel og målinger hentes fra Været for station og date, sporene står her. sekund er tiden
+//   i UTC fra midnatt den dagen. label er aldri et navn på en annen pilot («Pilot 2»).
 // - page (fri side, f.eks. kildene og forbeholdet): { title, text[], links[{ label, url }] }. url er bare https.
 
-export const KINDS = ['subject', 'level', 'lesson', 'fig', 'exercise', 'page'];
+export const KINDS = ['subject', 'level', 'lesson', 'fig', 'exercise', 'day', 'page'];
 
 export const TAGS = new Set(['g', 'path', 'line', 'polyline', 'polygon', 'rect', 'circle', 'ellipse', 'text', 'tspan']);
 export const ATTRS = new Set(['d', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'points',
@@ -31,6 +35,11 @@ const LIMIT_ELS = 3000;
 const str = (v, max, what) => {
   if (typeof v !== 'string' || !v.trim() || v.length > max) throw new RangeError(`${what}: tekst på høyst ${max} tegn`);
   return v.trim();
+};
+const num = (v, min, max, what) => {
+  const x = Number(v);
+  if (v == null || v === '' || !Number.isFinite(x) || x < min || x > max) throw new RangeError(`${what}: tall fra ${min} til ${max}`);
+  return x;
 };
 const opt = (v, max, what) => (v == null || v === '' ? null : str(v, max, what));
 const arr = (v, max, what, f) => {
@@ -122,6 +131,36 @@ const CHECK = {
     before: arr(b.before, 20, 'before', (s) => str(s, 300, 'before')),
     after: arr(b.after, 20, 'after', (s) => str(s, 300, 'after')),
   }),
+  day: (b) => {
+    const date = String(b.date ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`))) throw new RangeError('date: ÅÅÅÅ-MM-DD');
+    const station = b.station == null || b.station === '' ? null : String(b.station);
+    if (station != null && !/^[a-z0-9][a-z0-9-]{0,40}$/.test(station)) throw new RangeError('station: id i Været');
+    let n = 0;
+    const tracks = arr(b.tracks, 12, 'tracks', (t) => {
+      const pts = arr(t?.pts, 800, 'tracks.pts', (p) => {
+        if (!Array.isArray(p) || p.length !== 4) throw new RangeError('tracks.pts: [bredde, lengde, høyde, sekund]');
+        const [la, lo, al, sec] = p.map(Number);
+        if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180 && al > -500 && al < 9000 && sec >= 0 && sec <= 172800)) throw new RangeError('tracks.pts: utenfor gyldige verdier');
+        return [Math.round(la * 1e5) / 1e5, Math.round(lo * 1e5) / 1e5, Math.round(al), Math.round(sec)];
+      });
+      if (pts.length < 2) throw new RangeError('tracks.pts: minst to punkter');
+      n += pts.length;
+      return { label: str(t.label, 40, 'tracks.label'), me: t.me === true, pts };
+    });
+    if (n > 6000) throw new RangeError('tracks: for mange punkter');
+    return {
+      title: str(b.title, 120, 'title'),
+      date, place: str(b.place, 80, 'place'), lat: num(b.lat, -90, 90, 'lat'), lon: num(b.lon, -180, 180, 'lon'),
+      elev: b.elev == null ? null : num(b.elev, -500, 9000, 'elev'), station,
+      about: opt(b.about, 800, 'about'),
+      summary: arr(b.summary, 10, 'summary', (x) => str(x, 400, 'summary')),
+      story: arr(b.story, 12, 'story', (x) => str(x, 600, 'story')),
+      before: arr(b.before, 20, 'before', (x) => str(x, 300, 'before')),
+      after: arr(b.after, 20, 'after', (x) => str(x, 300, 'after')),
+      tracks,
+    };
+  },
   page: (b) => ({
     title: str(b.title, 120, 'title'),
     text: arr(b.text, 30, 'text', (s) => str(s, 2000, 'text')),

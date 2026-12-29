@@ -1,7 +1,7 @@
 // Innhold (bare eieren): se alt som ligger i databasen, rette en ting som JSON og lagre den som ny versjon, se de gamle
 // versjonene og hente en tilbake, og laste ned alt. Serveren sjekker alt før det lagres (src/schema.js).
 
-const KINDS = [['subject', 'Fag'], ['level', 'Nivåer'], ['lesson', 'Leksjoner'], ['fig', 'Tegninger'], ['exercise', 'Øvelser'], ['page', 'Sider']];
+const KINDS = [['subject', 'Fag'], ['level', 'Nivåer'], ['lesson', 'Leksjoner'], ['fig', 'Tegninger'], ['exercise', 'Øvelser'], ['day', 'Eksempeldager'], ['page', 'Sider']];
 
 async function send(method, path, body) {
   const r = await fetch(path, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: body == null ? undefined : JSON.stringify(body) });

@@ -9,7 +9,7 @@
 //   innlogging og tilgang der. Kunnskap kopierer ingen værdata.
 
 import { userFor, sameSiteWrite } from './access.js';
-import { tree, lesson, plain, search } from './api.js';
+import { tree, lesson, plain, search, exerciseWithDays } from './api.js';
 import { put, get, versions, version, remove, list, ensureSchema } from './store.js';
 import { KINDS } from './schema.js';
 
@@ -74,8 +74,16 @@ export async function handleApi(req, env) {
     const l = await lesson(db, m[1], { owner });
     return l ? json(l) : json({ error: 'Ikke funnet' }, 404);
   }
-  if (req.method === 'GET' && (m = path.match(/^\/api\/v1\/(exercises|pages)\/([a-z0-9-]{1,60})$/))) {
-    const x = await plain(db, m[1] === 'exercises' ? 'exercise' : 'page', m[2], { owner });
+  if (req.method === 'GET' && (m = path.match(/^\/api\/v1\/exercises\/([a-z0-9-]{1,60})$/))) {
+    const x = await exerciseWithDays(db, m[1], { owner });
+    return x ? json(x) : json({ error: 'Ikke funnet' }, 404);
+  }
+  if (req.method === 'GET' && (m = path.match(/^\/api\/v1\/days\/([a-z0-9-]{1,60})$/))) {
+    const x = await plain(db, 'day', m[1], { owner });
+    return x ? json(x) : json({ error: 'Ikke funnet' }, 404);
+  }
+  if (req.method === 'GET' && (m = path.match(/^\/api\/v1\/(pages)\/([a-z0-9-]{1,60})$/))) {
+    const x = await plain(db, 'page', m[2], { owner });
     return x ? json(x) : json({ error: 'Ikke funnet' }, 404);
   }
   // Resten er for eieren: skrive innhold, se og hente gamle versjoner, og hele innholdet som JSON
