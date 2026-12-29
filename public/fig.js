@@ -5,6 +5,10 @@
 // teksten til laget står under tegningen. Hvert lag kan også slås av og på for seg. Bevegelsen er CSS (style.css,
 // klassene k-flow, k-rise …) og stopper når nettleseren ber om redusert bevegelse.
 //
+// Finishen er felles for alle tegningene og kommer fra motoren, ikke fra databasen: himmel og bakke med fargeforløp,
+// myk skygge under skyene, glød rundt sola, lag som glir inn, skyer som vokser, og partikler som følger strømlinjene
+// (k-stream) så man ser hvor lufta går. Partiklene er SMIL (animateMotion) og lages ikke når nettleseren ber om ro.
+//
 // Under tegningen kan den kopieres eller lastes ned som bilde (steget som vises, med tittel og forklaring) eller som
 // GIF som bygger lagene ett og ett (snap.js). Delen lastes først når noen trykker.
 
@@ -22,6 +26,66 @@ export function build(el) {
   for (const [k, v] of Object.entries(attrs || {})) if (ATTRS.has(k)) n.setAttribute(k, String(v));
   for (const k of kids) { const c = build(k); if (c) n.append(c); }
   return n;
+}
+
+const svgEl = (tag, attrs = {}) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+};
+
+/**
+ * Fargeforløp og filtre som klassene k-* i style.css viser til (fill: url(#k-g-…)). Fargene på stoppene kommer fra
+ * stilarket, så de følger lys og mørk visning.
+ */
+function defs() {
+  const d = svgEl('defs');
+  const lin = (id, stops, vertical = true) => {
+    const g = svgEl('linearGradient', { id, x1: 0, y1: 0, x2: vertical ? 0 : 1, y2: vertical ? 1 : 0 });
+    for (const [off, cls] of stops) g.append(svgEl('stop', { offset: off, class: cls }));
+    d.append(g);
+  };
+  lin('k-g-sky', [[0, 'k-s-sky-top'], [1, 'k-s-sky-low']]);
+  lin('k-g-ground', [[0, 'k-s-ground-top'], [1, 'k-s-ground-low']]);
+  lin('k-g-ground-2', [[0, 'k-s-ground2-top'], [1, 'k-s-ground2-low']]);
+  lin('k-g-rock', [[0, 'k-s-rock-top'], [1, 'k-s-rock-low']]);
+  lin('k-g-cloud', [[0, 'k-s-cloud-top'], [1, 'k-s-cloud-low']]);
+  lin('k-g-sea', [[0, 'k-s-sea-top'], [1, 'k-s-sea-low']]);
+  const sun = svgEl('radialGradient', { id: 'k-g-sun', cx: 0.5, cy: 0.5, r: 0.5 });
+  for (const [off, cls] of [[0, 'k-s-sun-in'], [0.55, 'k-s-sun-mid'], [1, 'k-s-sun-out']]) sun.append(svgEl('stop', { offset: off, class: cls }));
+  d.append(sun);
+  const soft = svgEl('filter', { id: 'k-f-soft', x: '-20%', y: '-20%', width: '140%', height: '160%' });
+  soft.append(svgEl('feDropShadow', { dx: 0, dy: 4, stdDeviation: 4, 'flood-opacity': 0.22 }));
+  d.append(soft);
+  const glow = svgEl('filter', { id: 'k-f-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' });
+  glow.append(svgEl('feGaussianBlur', { stdDeviation: 6 }));
+  d.append(glow);
+  return d;
+}
+
+// Partikler per strømlinje og i alt, så telefonen ikke får for mye å gjøre
+const DOTS_PER_LINE = 4, DOTS_MAX = 32;
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Små prikker som glir langs hver strømlinje (path med klassen k-stream), i laget linja står i. */
+function particles(svg, figId) {
+  if (calm()) return;
+  let n = 0;
+  svg.querySelectorAll('path.k-stream').forEach((p, i) => {
+    if (n >= DOTS_MAX) return;
+    const id = `kp-${figId}-${i}`.replace(/[^a-z0-9-]/gi, '');
+    p.setAttribute('id', id);
+    let len = 600;
+    try { len = p.getTotalLength() || len; } catch { /* ikke målt før den vises */ }
+    const dur = Math.max(3, Math.min(9, len / 110));
+    for (let k = 0; k < DOTS_PER_LINE && n < DOTS_MAX; k++, n++) {
+      const c = svgEl('circle', { r: 3, class: 'k-particle', 'data-particle': '' });
+      const m = svgEl('animateMotion', { dur: `${dur.toFixed(2)}s`, repeatCount: 'indefinite', begin: `${(-k * dur / DOTS_PER_LINE).toFixed(2)}s`, rotate: 'auto' });
+      m.append(svgEl('mpath', { href: `#${id}` }));
+      c.append(m);
+      p.after(c);
+    }
+  });
 }
 
 const btn = (text, cls, label) => {
@@ -47,6 +111,9 @@ export function renderFig(box, fig) {
   const title = document.createElementNS(NS, 'title');
   title.textContent = `${fig.title}. ${fig.alt}`;
   svg.append(title);
+  svg.append(defs());
+  const [, , vw, vh] = String(fig.viewBox).split(/\s+/).map(Number);
+  svg.append(svgEl('rect', { x: 0, y: 0, width: vw, height: vh, class: 'k-sky' }));
   const base = document.createElementNS(NS, 'g');
   base.setAttribute('class', 'fig-base');
   for (const e of fig.base || []) { const n = build(e); if (n) base.append(n); }
@@ -126,6 +193,7 @@ export function renderFig(box, fig) {
   next.addEventListener('click', () => step(cur + 1));
   all.addEventListener('click', () => { on = new Set(layers.map((_, i) => i)); cur = layers.length - 1; paint(); });
 
+  particles(svg, fig.id || 'fig');
   const wrap = document.createElement('div');
   wrap.className = 'fig-wrap';
   wrap.append(svg);

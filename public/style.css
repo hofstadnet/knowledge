@@ -127,7 +127,8 @@ figure { margin: 0; }
 .fig-title { margin: 0 0 8px; font: 650 16px/1.3 var(--display); color: var(--ink); }
 .fig-wrap { border-radius: var(--r); overflow: hidden; background: var(--fig-sky); }
 .fig-svg { display: block; width: 100%; height: auto; }
-.fig-layer { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.fig-layer { opacity: 0; transform: translateY(10px); transition: opacity .6s cubic-bezier(.2, .7, .2, 1), transform .7s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+.fig-layer.is-on { transform: none; }
 .fig-layer.is-on { opacity: .8; }
 .fig-layer.is-on.is-cur { opacity: 1; }
 .fig-caption { min-height: 96px; margin: 12px 2px 4px; }
@@ -146,17 +147,12 @@ figure { margin: 0; }
 :root[data-theme="dark"] { --fig-sky: #102331; --k-ground: #3E5E44; --k-ground-2: #2F4B36; --k-rock: #59605A; --k-warm: #D8892C; --k-sun: #F2CC5C;
   --k-heat: #F29A4A; --k-cloud: #DCE6EC; --k-cloud-edge: #8FA2AE; --k-sea: #2C5E82; --k-cool: #73B6E6; --k-inv: #A99BF0;
   --k-lift: #49C77E; --k-sink: #FF7D72; --k-wind: #73C3E6; --k-label: #E8F0F4; --k-note: #A9BAC5; --k-axis: #3A4F5D; --k-snow: #C9D6DE; }
-.k-ground { fill: var(--k-ground); }
-.k-ground-2 { fill: var(--k-ground-2); }
-.k-rock { fill: var(--k-rock); }
 .k-snowcap { fill: var(--k-snow); }
-.k-sea { fill: var(--k-sea); }
 .k-warm { fill: var(--k-warm); }
-.k-sun { fill: var(--k-sun); }
 .k-ray { stroke: var(--k-sun); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 9; fill: none; }
 .k-heat { stroke: var(--k-heat); stroke-width: 2.5; fill: none; stroke-linecap: round; }
 .k-bubble { fill: var(--k-warm); fill-opacity: .28; stroke: var(--k-heat); stroke-width: 2; }
-.k-cloud { fill: var(--k-cloud); stroke: var(--k-cloud-edge); stroke-width: 1.5; }
+.k-cloud { stroke: var(--k-cloud-edge); stroke-width: 1.5; }
 .k-cloud-dark { fill: #7D8C97; stroke: #5C6B75; stroke-width: 1.5; }
 .k-base { stroke: var(--k-lift); stroke-width: 2; stroke-dasharray: 8 6; fill: none; }
 .k-inv { stroke: var(--k-inv); stroke-width: 3; fill: none; }
@@ -205,6 +201,39 @@ figure { margin: 0; }
 @keyframes k-spin { to { transform: rotate(360deg); } }
 @keyframes k-sinking { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(6px); } }
 @keyframes k-pulse { 0%, 100% { fill-opacity: .14; } 50% { fill-opacity: .3; } }
+
+/* Finishen: fargeforløp, skygge og glød (defs i fig.js). Stoppene følger lys og mørk visning. */
+:root { --k-sky-top: #BFDDF2; --k-sky-low: #F1F7FB; --k-ground-low: #7E9F6C; --k-ground2-low: #5F8250; --k-rock-low: #868B80;
+  --k-cloud-low: #CFDCE5; --k-sea-low: #3F7FAE; }
+:root[data-theme="dark"] { --k-sky-top: #0A1823; --k-sky-low: #1A3446; --k-ground-low: #2A4430; --k-ground2-low: #213826;
+  --k-rock-low: #43493F; --k-cloud-low: #A9BAC6; --k-sea-low: #1C4362; }
+.k-sky { fill: url(#k-g-sky); }
+.k-s-sky-top { stop-color: var(--k-sky-top); } .k-s-sky-low { stop-color: var(--k-sky-low); }
+.k-s-ground-top { stop-color: var(--k-ground); } .k-s-ground-low { stop-color: var(--k-ground-low); }
+.k-s-ground2-top { stop-color: var(--k-ground-2); } .k-s-ground2-low { stop-color: var(--k-ground2-low); }
+.k-s-rock-top { stop-color: var(--k-rock); } .k-s-rock-low { stop-color: var(--k-rock-low); }
+.k-s-cloud-top { stop-color: var(--k-cloud); } .k-s-cloud-low { stop-color: var(--k-cloud-low); }
+.k-s-sea-top { stop-color: var(--k-sea); } .k-s-sea-low { stop-color: var(--k-sea-low); }
+.k-s-sun-in { stop-color: var(--k-sun); stop-opacity: 1; } .k-s-sun-mid { stop-color: var(--k-sun); stop-opacity: .95; }
+.k-s-sun-out { stop-color: var(--k-sun); stop-opacity: .55; }
+.k-ground { fill: url(#k-g-ground); }
+.k-ground-2 { fill: url(#k-g-ground-2); }
+.k-rock { fill: url(#k-g-rock); }
+.k-sea { fill: url(#k-g-sea); }
+.k-cloud { fill: url(#k-g-cloud); filter: url(#k-f-soft); }
+.k-sun { fill: url(#k-g-sun); filter: drop-shadow(0 0 10px var(--k-sun)); }
+.k-bubble { filter: drop-shadow(0 0 6px var(--k-warm)); }
+.k-particle { fill: var(--k-wind); opacity: .9; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fig-layer.is-on .k-cloud { transform-box: fill-box; transform-origin: 50% 100%; animation: k-grow 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+  .fig-layer.is-on .k-sun { transform-box: fill-box; transform-origin: center; animation: k-breathe 5s ease-in-out infinite; }
+  .fig-layer.is-cur .k-base, .fig-layer.is-cur .k-inv { stroke-dasharray: 8 6; animation: k-dash 2.2s linear infinite; }
+  .fig-layer.is-cur .k-label, .fig-layer.is-cur .k-num, .fig-layer.is-cur [class*="k-num-"] { animation: k-in .6s .15s ease-out both; }
+}
+@keyframes k-grow { from { transform: scale(.55, .35); opacity: .2; } to { transform: none; opacity: 1; } }
+@keyframes k-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes k-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Øvelsen */
 .kn-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 16px 0; }

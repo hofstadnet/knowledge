@@ -12,7 +12,8 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 // Egenskapene som avgjør hvordan tegningen ser ut. De leses fra stilarket og settes som attributter på kopien,
 // fordi stilarket ikke følger med når SVG-en blir et bilde.
 const SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linejoin',
-  'stroke-linecap', 'opacity', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'paint-order'];
+  'stroke-linecap', 'opacity', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'paint-order',
+  'stop-color', 'stop-opacity', 'filter'];
 
 // Synlighet per lag i bildet: laget forklaringen gjelder, lagene under det, og de som ikke er med.
 const SHOWN = { cur: '1', on: '0.8', off: '0' };
@@ -56,13 +57,17 @@ export function inlineSvg(svg, { width, shown = null } = {}) {
   const src = [svg, ...svg.querySelectorAll('*')], dst = [copy, ...copy.querySelectorAll('*')];
   src.forEach((n, i) => {
     const cs = getComputedStyle(n), d = dst[i];
+    // Det som beveger seg, tegnes uten sin øyeblikkelige synlighet, så bildet ikke fanger det midt i bevegelsen
+    const moving = cs.animationName && cs.animationName !== 'none';
     for (const p of SVG_PROPS) {
+      if (moving && (p === 'opacity' || p === 'fill-opacity')) continue;
       const v = cs.getPropertyValue(p);
       if (v && v !== 'normal' && !(p === 'stroke-dasharray' && v === 'none')) d.setAttribute(p, v);
     }
     d.removeAttribute('class');
   });
-  for (const t of copy.querySelectorAll('title')) t.remove();
+  // Bildet er stillestående: partiklene og bevegelsen er ikke med, og alt står der det ender
+  for (const t of copy.querySelectorAll('title, [data-particle], animateMotion')) t.remove();
   if (shown) {
     [...copy.querySelectorAll('[data-layer]')].forEach((g, i) => g.setAttribute('opacity', SHOWN[shown(i)] ?? '0'));
   }

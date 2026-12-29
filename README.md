@@ -22,7 +22,8 @@ Repoet har bare motoren. Tekst, spørsmål, tegninger, øvelser og kilder står 
   Kunnskap kopierer ingen værdata.
 - Tegningene er SVG fra databasen, laget med `createElementNS` fra en liste med lovlige tagger og attributter
   (`src/schema.js`, `public/fig.js`). De kan kopieres eller lastes ned som bilde og GIF med tittel og forklaring
-  (`public/snap.js`).
+  (`public/snap.js`). Finishen er felles og kommer fra motoren: fargeforløp i himmel og bakke, skygge og glød, lag som
+  glir inn, skyer som vokser og partikler langs strømlinjene. Bevegelsen stopper med «redusert bevegelse».
 
 ## Kom i gang
 
