@@ -13,7 +13,7 @@ export async function tree(db, { owner = false } = {}) {
       ...head(s), about: s.about, icon: s.icon, soon: !!s.soon, topics: s.topics || [],
       levels: levels.filter((l) => l.parent === s.id).map((l) => ({
         ...head(l), about: l.about,
-        lessons: lessons.filter((x) => x.parent === l.id).map((x) => ({ ...head(x), ref: x.ref, fig: !!x.fig, topic: x.topic || null })),
+        lessons: lessons.filter((x) => x.parent === l.id).map((x) => ({ ...head(x), ref: x.ref, fig: !!x.fig, topic: x.topic || null, ...(owner && x.review ? { review: true } : {}) })),
       })),
       exercises: exercises.filter((e) => e.parent === s.id).map(head),
     })),
@@ -41,7 +41,7 @@ export async function lesson(db, id, { owner = false } = {}) {
     if (l.topic) {
       const subj = await get(db, 'subject', level.parent, { owner });
       const t = (subj?.topics || []).find((x) => x.id === l.topic);
-      topic = { id: l.topic, label: t?.label || l.topic, levels: byLevel.map(([lv, ls], i) => ({ id: lv.id, title: lv.title, n: i, lessons: ls.filter((x) => x.topic === l.topic).map((x) => ({ id: x.id, title: x.title })) })) };
+      topic = { id: l.topic, label: t?.label || l.topic, levels: byLevel.map(([lv, ls], i) => [lv, ls, i]).filter(([lv]) => !(t?.skip || []).includes(lv.id)).map(([lv, ls, i]) => ({ id: lv.id, title: lv.title, n: i, lessons: ls.filter((x) => x.topic === l.topic).map((x) => ({ id: x.id, title: x.title })) })) };
     }
   }
   const i = order.findIndex((x) => x.id === id);
@@ -49,6 +49,7 @@ export async function lesson(db, id, { owner = false } = {}) {
     id: l.id, title: l.title, ref: l.ref, text: l.text, points: l.points, try: l.try, quiz: l.quiz, version: l.version, published: l.published,
     level: level ? { id: level.id, title: level.title, subject: level.parent } : null,
     topic,
+    ...(owner && l.review ? { review: true } : {}),
     fig: fig ? { id: fig.id, title: fig.title, alt: fig.alt, viewBox: fig.viewBox, base: fig.base, scenes: fig.scenes || [], layers: fig.layers } : null,
     prev: i > 0 ? order[i - 1] : null,
     next: i >= 0 && i < order.length - 1 ? order[i + 1] : null,

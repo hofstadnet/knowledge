@@ -45,7 +45,7 @@ test('faget etter tema, og samme tema på et annet nivå fra leksjonen', async (
   await expect(card.getByRole('link', { name: 'Leksjon B' })).toBeVisible();
   // Testbrukeren er eieren og ser utkastet, merket (elevene ser det ikke: routes.test.mjs)
   await expect(card.locator('.kn-topic-lessons').nth(1)).toContainText('Utkast');
-  await expect(page.locator('.kn-topic-card', { hasText: 'Tomt tema' }).locator('.kn-topic-row.is-empty')).toHaveCount(2);
+  await expect(page.locator('.kn-topic-card', { hasText: 'Tomt tema' }).locator('.kn-topic-row')).toHaveCount(1);
   await card.getByRole('link', { name: 'Leksjon A' }).click();
   const depth = page.getByRole('navigation', { name: 'Prøvetema på andre nivåer' });
   await expect(depth.locator('[aria-current="true"]')).toContainText('Første nivå');

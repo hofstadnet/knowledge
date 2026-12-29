@@ -10,7 +10,7 @@ function prove(n, len) {
   return { label: `Pilot ${n}`, me: n === 1, pts };
 }
 export const ITEMS = [
-  { kind: 'subject', id: 'prove-fag', sort: 1, published: true, body: { title: 'Prøvefag', about: 'Et fag til testene.', topics: [{ id: 'prove-tema', label: 'Prøvetema', about: 'Et tema på tvers.' }, { id: 'tomt-tema', label: 'Tomt tema' }] } },
+  { kind: 'subject', id: 'prove-fag', sort: 1, published: true, body: { title: 'Prøvefag', about: 'Et fag til testene.', topics: [{ id: 'prove-tema', label: 'Prøvetema', about: 'Et tema på tvers.' }, { id: 'tomt-tema', label: 'Tomt tema', skip: ['prove-niva'] }] } },
   { kind: 'subject', id: 'neste-fag', sort: 2, published: true, body: { title: 'Neste fag', about: 'Et planlagt fag.', icon: 'vinge', soon: true } },
   { kind: 'level', id: 'prove-niva', parent: 'prove-fag', sort: 1, published: true, body: { title: 'Første nivå', about: 'Det første.' } },
   { kind: 'level', id: 'prove-niva-2', parent: 'prove-fag', sort: 2, published: true, body: { title: 'Andre nivå', about: 'Det andre.' } },
@@ -27,7 +27,7 @@ export const ITEMS = [
     },
   },
   {
-    kind: 'lesson', id: 'prove-a', parent: 'prove-niva', sort: 1, published: true, body: { topic: 'prove-tema',
+    kind: 'lesson', id: 'prove-a', parent: 'prove-niva', sort: 1, published: true, body: { topic: 'prove-tema', review: true,
       title: 'Leksjon A', ref: 'Prøvekrav 1', text: ['Første avsnitt om bobler.'], points: ['Et poeng'], fig: 'prove-tegning',
       try: [{ label: 'Se Været', href: '../vaeret/' }], quiz: [{ q: 'Hva kommer først?', a: 'Boksen.' }],
     },

@@ -55,6 +55,16 @@ test('samme tema på alle nivåene, uten utkast for elever', async () => {
   assert.equal(l.topic.label, 'Prøvetema');
   assert.deepEqual(l.topic.levels.map((x) => [x.id, x.lessons.map((y) => y.id)]), [['prove-niva', ['prove-a']], ['prove-niva-2', ['prove-b']]]);
   assert.equal((await call(e, '/api/v1/lessons/prove-utkast')).status, 404);
+  // Merket for instruktøren vises bare for eieren
+  assert.equal(l.review, undefined);
+  assert.equal(t.body.subjects[0].levels[0].lessons[0].review, undefined);
+});
+
+test('eieren ser hva instruktøren bør lese, og nivåer temaet hopper over vises ikke', async () => {
+  const o = await env({ user: OWNER });
+  assert.equal((await call(o, '/api/v1/lessons/prove-a')).body.review, true);
+  assert.equal((await call(o, '/api/v1/tree')).body.subjects[0].levels[0].lessons[0].review, true);
+  assert.deepEqual((await call(o, '/api/v1/tree')).body.subjects[0].topics[1].skip, ['prove-niva']);
 });
 
 test('uten kryss for Kunnskap i Konto: ingen tilgang', async () => {
