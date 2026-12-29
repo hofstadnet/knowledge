@@ -31,6 +31,8 @@ Repoet har bare motoren. Tekst, spørsmål, tegninger, øvelser og kilder står 
   (`public/storskjerm.js`): teksten, tegningen og ett bilde per spørsmål. Piltastene blar i lagene, så til neste bilde
   og neste leksjon. På et spørsmål viser første trykk svaret. Lang tekst deles i flere bilder og krymper til den får
   plass. Esc lukker.
+- Bunnlinja har Kilder og forbehold og Personvern (avsnittet Kunnskap på hofstad.net/personvern). Ved siden av menyen
+  på bred skjerm er den like bred som innholdet, så lenkene står midt under siden.
 
 ## Kom i gang
 

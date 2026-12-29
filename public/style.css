@@ -365,7 +365,6 @@ body.kn-big main { max-width: none; margin: 0; padding: 0; }
 .kn-dots i.on { background: var(--primary, #c8f238); }
 .kn-bar .hn-btn { min-height: 2.3em; }
 
-.app-foot { display: none !important; }
 body.kn-big main { max-width: none; padding: 20px 3vw 40px; }
 body.kn-big .page-title { font-size: clamp(32px, 3.4vw, 52px); }
 body.kn-big .kn-text p, body.kn-big .kn-points li, body.kn-big .kn-before li, body.kn-big .kn-facts li { font-size: clamp(19px, 1.6vw, 26px); max-width: 60ch; }
@@ -376,7 +375,10 @@ body.kn-big .kn-q summary { font-size: clamp(18px, 1.5vw, 24px); }
 body.kn-big .kn-q p { font-size: clamp(18px, 1.4vw, 23px); }
 body.kn-big .k-label { font-size: 15px; }
 
-.app-foot { display: flex; gap: 16px; justify-content: center; padding: 24px 12px 40px; font-size: 14px; }
+.app-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; max-width: 1100px; margin: 0 auto; padding: 18px 14px 28px; font-size: 14px; }
+/* Ved siden av menyen på bred skjerm: like bred som innholdet (main), så lenkene står midt under siden og ikke midt i
+   hele skjermen. Fellespakken gir footer samme marg til venstre som main. */
+@media (min-width: 861px) { body.hn-has-side > .app-foot { margin-right: auto; } }
 .app-foot a { color: var(--soft); }
 
 /* Bilde og GIF av tegningen (fig.js, snap.js) */
@@ -457,3 +459,4 @@ body.kn-big .fig-share { display: none; }
 .kn-depth-a[aria-current="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .kn-depth-a.is-empty { opacity: .45; }
 @media (max-width: 560px) { .kn-topic-row { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 860px) { body.hn-shell > .app-foot { padding-bottom: calc(var(--hn-bottom-h, 64px) + 14px + env(safe-area-inset-bottom)); } }
