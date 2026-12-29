@@ -94,12 +94,49 @@ function subjectCard(s) {
   return card;
 }
 
-function subject(id, levelId) {
+function subject(id, levelId, vis) {
   const s = tree.subjects.find((x) => x.id === id);
   if (!s) return errorNote({ status: 404 });
   if (s.soon) return errorNote({ status: 404 });
   const kids = [el('p', 'kn-crumb', null, link('Kunnskap', '#/'), ' › ', s.title), el('div', 'kn-subject-head', null, el('span', 'kn-subject-logo', null, ikon(s.icon)), el('h1', 'page-title', s.title))];
   if (s.about) kids.push(el('p', 'quiet', s.about));
+  // To måter å se faget på: etter nivå (trinnene i utdanningen) eller etter tema (samme tema på alle nivåene)
+  const topics = s.topics || [];
+  const byTopic = vis === 'tema' && topics.length > 0;
+  if (topics.length) {
+    const how = el('div', 'kn-view');
+    how.setAttribute('role', 'group');
+    how.setAttribute('aria-label', 'Vis faget');
+    for (const [k, label] of [['niva', 'Etter nivå'], ['tema', 'Etter tema']]) {
+      const a = link(label, k === 'tema' ? `#/fag/${s.id}?vis=tema` : `#/fag/${s.id}`, 'kn-view-a');
+      a.setAttribute('aria-current', String((k === 'tema') === byTopic));
+      how.append(a);
+    }
+    kids.push(how);
+  }
+  if (byTopic) {
+    const grid = el('div', 'kn-topics');
+    for (const t of topics) {
+      const card = el('section', 'kn-topic-card', null, el('h2', null, t.label));
+      if (t.about) card.append(el('p', 'quiet', t.about));
+      const rows = el('div', 'kn-topic-rows');
+      s.levels.forEach((lv, i) => {
+        const ls = lv.lessons.filter((x) => x.topic === t.id);
+        const row = el('div', ls.length ? 'kn-topic-row' : 'kn-topic-row is-empty', null, el('span', 'kn-topic-level', null, nivaMerke(i, s.levels.length), el('span', null, lv.title)));
+        const what = el('span', 'kn-topic-lessons');
+        if (ls.length) ls.forEach((x) => what.append(el('span', null, null, link(x.title, `#/leksjon/${x.id}`), draft(x))));
+        else what.append(el('span', 'quiet', 'Ingen leksjon på dette nivået'));
+        row.append(what);
+        rows.append(row);
+      });
+      card.append(rows);
+      grid.append(card);
+    }
+    kids.push(grid);
+    for (const e of s.exercises) kids.push(el('section', 'kn-exercise-card', null, el('h2', null, null, link(e.title, `#/ovelse/${e.id}`), draft(e)), el('p', 'quiet', 'Varselet for en dag som har vært, så det som ble målt. For gruppa på storskjerm.')));
+    main().replaceChildren(...kids);
+    return;
+  }
   // Nivåene som faner (samme innhold, ulik dybde), og leksjonene i nivået som kort
   const level = s.levels.find((l) => l.id === levelId) || s.levels[0];
   if (s.levels.length) {
@@ -117,7 +154,7 @@ function subject(id, levelId) {
   if (level) {
     if (level.about) kids.push(el('p', 'kn-level-about', level.about));
     const ol = el('ol', 'kn-lessons');
-    level.lessons.forEach((x) => ol.append(el('li', null, null, link(x.title, `#/leksjon/${x.id}`), draft(x), x.ref ? el('span', 'kn-ref', x.ref) : null, x.fig ? el('span', 'kn-tag', 'Tegning') : null)));
+    level.lessons.forEach((x) => ol.append(el('li', null, null, link(x.title, `#/leksjon/${x.id}`), draft(x), x.ref ? el('span', 'kn-ref', x.ref) : null, x.fig ? el('span', 'kn-tag', 'Tegning') : null, x.topic ? el('span', 'kn-tag kn-tag-topic', topics.find((t) => t.id === x.topic)?.label || '') : null)));
     kids.push(ol);
   }
   for (const e of s.exercises) kids.push(el('section', 'kn-exercise-card', null, el('h2', null, null, link(e.title, `#/ovelse/${e.id}`), draft(e)), el('p', 'quiet', 'Varselet for en dag som har vært, så det som ble målt. For gruppa på storskjerm.')));
@@ -142,6 +179,25 @@ async function lessonView(id) {
   big.addEventListener('click', toggleBig);
   kids.push(el('div', 'kn-lesson-head', null, el('h1', 'page-title', l.title), draft(l), big));
   if (l.ref) kids.push(el('p', 'kn-ref', `Pensum: ${l.ref}`));
+  // Samme tema på de andre nivåene: gå opp eller ned i dybde
+  if (l.topic && l.topic.levels.some((lv) => lv.lessons.length && lv.id !== l.level?.id)) {
+    const nav = el('nav', 'kn-depth');
+    nav.setAttribute('aria-label', `${l.topic.label} på andre nivåer`);
+    nav.append(el('span', 'kn-depth-label', null, 'Tema: ', link(l.topic.label, `#/fag/${l.level.subject}?vis=tema`)));
+    const seg = el('div', 'kn-depth-levels');
+    for (const lv of l.topic.levels) {
+      const here = lv.id === l.level?.id;
+      const to = here ? null : lv.lessons[0];
+      const kid = to ? link(null, `#/leksjon/${to.id}`, 'kn-depth-a') : el('span', 'kn-depth-a');
+      kid.append(nivaMerke(lv.n, l.topic.levels.length), el('span', null, lv.title));
+      if (here) kid.setAttribute('aria-current', 'true');
+      else if (!to) { kid.classList.add('is-empty'); kid.title = 'Ingen leksjon på dette nivået ennå'; }
+      else kid.title = to.title;
+      seg.append(kid);
+    }
+    nav.append(seg);
+    kids.push(nav);
+  }
   const body = el('div', 'kn-lesson');
   const text = el('div', 'kn-text');
   for (const p of l.text) text.append(el('p', null, p));
@@ -219,7 +275,7 @@ async function route() {
     if (!me) me = await get('api/me');
     if (!tree || path === '/') tree = await get('api/v1/tree');
     let m;
-    if ((m = path.match(/^\/fag\/([a-z0-9-]+)$/))) subject(m[1], q.get('niva'));
+    if ((m = path.match(/^\/fag\/([a-z0-9-]+)$/))) subject(m[1], q.get('niva'), q.get('vis'));
     else if ((m = path.match(/^\/leksjon\/([a-z0-9-]+)$/))) await lessonView(m[1]);
     else if ((m = path.match(/^\/ovelse\/([a-z0-9-]+)$/))) await exercise(main(), m[1], { get, el, link, q });
     else if ((m = path.match(/^\/side\/([a-z0-9-]+)$/))) await pageView(m[1]);

@@ -1,7 +1,8 @@
 # Kunnskap
 
 Kurs og guider for piloter på den samlede siden (`/kunnskap/` på app.hofstad.net), bak innlogging. Første fag er
-meteorologi i tre nivåer (Enkel, Middels, Avansert) bygd på kravene i utdanningsprogrammet for paragliding, med
+meteorologi i tre nivåer (Enkel, Middels, Avansert) bygd på kravene i utdanningsprogrammet for paragliding, med tema
+på tvers av nivåene (samme tema i mer dybde for hvert nivå),
 klikkbare tegninger lag for lag, spørsmål med svar som vises først når man trykker, storskjerm for teoritimer og øvelser
 på ekte dager med varsel og målinger fra Været.
 

@@ -10,10 +10,10 @@ export async function tree(db, { owner = false } = {}) {
   const head = (x) => ({ id: x.id, title: x.title, published: x.published });
   return {
     subjects: subjects.map((s) => ({
-      ...head(s), about: s.about, icon: s.icon, soon: !!s.soon,
+      ...head(s), about: s.about, icon: s.icon, soon: !!s.soon, topics: s.topics || [],
       levels: levels.filter((l) => l.parent === s.id).map((l) => ({
         ...head(l), about: l.about,
-        lessons: lessons.filter((x) => x.parent === l.id).map((x) => ({ ...head(x), ref: x.ref, fig: !!x.fig })),
+        lessons: lessons.filter((x) => x.parent === l.id).map((x) => ({ ...head(x), ref: x.ref, fig: !!x.fig, topic: x.topic || null })),
       })),
       exercises: exercises.filter((e) => e.parent === s.id).map(head),
     })),
@@ -28,15 +28,27 @@ export async function lesson(db, id, { owner = false } = {}) {
   const fig = l.fig ? await get(db, 'fig', l.fig, { owner }) : null;
   const level = l.parent ? await get(db, 'level', l.parent, { owner }) : null;
   // Rekkefølgen i faget: nivåene etter sort, og leksjonene etter sort i hvert nivå
-  let order = [];
+  let order = [], topic = null;
   if (level?.parent) {
     const levels = await list(db, 'level', { owner, parent: level.parent });
-    for (const lv of levels) order = order.concat((await list(db, 'lesson', { owner, parent: lv.id })).map((x) => ({ id: x.id, title: x.title })));
+    const byLevel = [];
+    for (const lv of levels) {
+      const ls = await list(db, 'lesson', { owner, parent: lv.id });
+      byLevel.push([lv, ls]);
+      order = order.concat(ls.map((x) => ({ id: x.id, title: x.title })));
+    }
+    // Samme tema på alle nivåene i faget, så man kan gå opp eller ned i dybde
+    if (l.topic) {
+      const subj = await get(db, 'subject', level.parent, { owner });
+      const t = (subj?.topics || []).find((x) => x.id === l.topic);
+      topic = { id: l.topic, label: t?.label || l.topic, levels: byLevel.map(([lv, ls], i) => ({ id: lv.id, title: lv.title, n: i, lessons: ls.filter((x) => x.topic === l.topic).map((x) => ({ id: x.id, title: x.title })) })) };
+    }
   }
   const i = order.findIndex((x) => x.id === id);
   return {
     id: l.id, title: l.title, ref: l.ref, text: l.text, points: l.points, try: l.try, quiz: l.quiz, version: l.version, published: l.published,
     level: level ? { id: level.id, title: level.title, subject: level.parent } : null,
+    topic,
     fig: fig ? { id: fig.id, title: fig.title, alt: fig.alt, viewBox: fig.viewBox, base: fig.base, scenes: fig.scenes || [], layers: fig.layers } : null,
     prev: i > 0 ? order[i - 1] : null,
     next: i >= 0 && i < order.length - 1 ? order[i + 1] : null,

@@ -37,6 +37,22 @@ test('oversikten viser faget, og leksjonen bygger tegningen lag for lag', async 
   expect(errors).toEqual([]);
 });
 
+test('faget etter tema, og samme tema på et annet nivå fra leksjonen', async ({ page }) => {
+  await page.goto('/#/fag/prove-fag');
+  await page.getByRole('link', { name: 'Etter tema' }).click();
+  const card = page.locator('.kn-topic-card', { hasText: 'Prøvetema' });
+  await expect(card.getByRole('link', { name: 'Leksjon A' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Leksjon B' })).toBeVisible();
+  // Testbrukeren er eieren og ser utkastet, merket (elevene ser det ikke: routes.test.mjs)
+  await expect(card.locator('.kn-topic-lessons').nth(1)).toContainText('Utkast');
+  await expect(page.locator('.kn-topic-card', { hasText: 'Tomt tema' }).locator('.kn-topic-row.is-empty')).toHaveCount(2);
+  await card.getByRole('link', { name: 'Leksjon A' }).click();
+  const depth = page.getByRole('navigation', { name: 'Prøvetema på andre nivåer' });
+  await expect(depth.locator('[aria-current="true"]')).toContainText('Første nivå');
+  await depth.getByRole('link', { name: 'Andre nivå' }).click();
+  await expect(page.getByRole('heading', { name: 'Leksjon B' })).toBeVisible();
+});
+
 test('scenarioet byttes, og et lag kan erstatte et annet', async ({ page }) => {
   await page.goto('/#/leksjon/prove-a');
   await expect(page.locator('.fig-chip')).toHaveCount(2);

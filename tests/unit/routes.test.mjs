@@ -46,6 +46,17 @@ test('en elev med kryss i Konto ser det publiserte, ikke utkast eller innholdsde
   assert.deepEqual((await call(e, '/api/produkt/v1/meny')).body.items.map((i) => i.id), ['oversikt', 'fag-prove-fag']);
 });
 
+test('samme tema på alle nivåene, uten utkast for elever', async () => {
+  const e = await env({ user: ELEV });
+  const t = await call(e, '/api/v1/tree');
+  assert.deepEqual(t.body.subjects[0].topics.map((x) => x.id), ['prove-tema', 'tomt-tema']);
+  assert.equal(t.body.subjects[0].levels[0].lessons[0].topic, 'prove-tema');
+  const l = (await call(e, '/api/v1/lessons/prove-a')).body;
+  assert.equal(l.topic.label, 'Prøvetema');
+  assert.deepEqual(l.topic.levels.map((x) => [x.id, x.lessons.map((y) => y.id)]), [['prove-niva', ['prove-a']], ['prove-niva-2', ['prove-b']]]);
+  assert.equal((await call(e, '/api/v1/lessons/prove-utkast')).status, 404);
+});
+
 test('uten kryss for Kunnskap i Konto: ingen tilgang', async () => {
   const e = await env({ user: ELEV, konto: { deny: true } });
   assert.equal((await call(e, '/api/v1/tree')).status, 403);

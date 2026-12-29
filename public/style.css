@@ -433,3 +433,27 @@ body.kn-big .fig-share { display: none; }
 .kn-chart .kn-map { max-height: 62vh; margin: 0 auto; }
 /* Glidebryteren følger med når man ruller mellom kartet og høydekurven */
 .kn-timebar { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); }
+
+/* Faget etter nivå eller etter tema, og samme tema på de andre nivåene i leksjonen */
+.kn-view { display: inline-flex; gap: 2px; background: var(--surface-3); border-radius: 999px; padding: 3px; margin: 4px 0 14px; }
+.kn-view-a { padding: 6px 14px; border-radius: 999px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px; }
+.kn-view-a[aria-current="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.kn-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; margin: 8px 0 20px; }
+.kn-topic-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.kn-topic-card h2 { margin: 0 0 4px; font-size: 19px; }
+.kn-topic-card > p { margin: 0 0 10px; }
+.kn-topic-rows { display: grid; gap: 6px; }
+.kn-topic-row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line); }
+.kn-topic-level { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--text); }
+.kn-topic-lessons { display: grid; gap: 4px; }
+.kn-topic-lessons a { color: var(--ink); font-weight: 600; }
+.kn-topic-row.is-empty .kn-topic-level { opacity: .55; }
+.kn-tag-topic { background: var(--surface-3); }
+.kn-depth { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0 14px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.kn-depth-label { font-size: 14px; color: var(--soft); }
+.kn-depth-label a { color: var(--ink); font-weight: 600; }
+.kn-depth-levels { display: inline-flex; gap: 2px; background: var(--surface-3); border-radius: 999px; padding: 3px; }
+.kn-depth-a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px; }
+.kn-depth-a[aria-current="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.kn-depth-a.is-empty { opacity: .45; }
+@media (max-width: 560px) { .kn-topic-row { grid-template-columns: 1fr; gap: 4px; } }

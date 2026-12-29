@@ -1,10 +1,12 @@
 // Hva innholdet i databasen kan inneholde (src/store.js). Alt sjekkes før det lagres, og siden tegner det igjen med
 // textContent og createElementNS (public/fig.js), så tekst aldri blir HTML.
 //
-// - subject (fag): { title, about, icon?, soon? }. icon: navnet på et ikon i public/ikoner.js. soon: vises som «Kommer»
-//   på forsiden, uten lenke, for fag som er planlagt.
+// - subject (fag): { title, about, icon?, soon?, topics[{ id, label, about? }] }. icon: navnet på et ikon i
+//   public/ikoner.js. soon: vises som «Kommer» på forsiden, uten lenke, for fag som er planlagt. topics: temaene som går
+//   på tvers av nivåene (termikk, vind …), i rekkefølge.
 // - level (nivå, forelder er faget): { title, about }
-// - lesson (leksjon, forelder er nivået): { title, ref?, text[], points[], fig?, try[{ label, href }], quiz[{ q, a }] }
+// - lesson (leksjon, forelder er nivået): { title, ref?, text[], points[], fig?, topic?, try[{ label, href }], quiz[{ q, a }] }
+//   topic: et tema fra faget, så leksjonene om samme tema på ulike nivåer henger sammen.
 //   ref: hvilket krav i pensumet den dekker. href er relativ til den samlede siden (../vaeret/termikk) eller en annen
 //   leksjon (#/leksjon/<id>), aldri en full adresse.
 // - fig (tegning): { title, alt, viewBox, base[el], layers[{ id, label, text, hide?[id], els[el] }] }. hide: lag som
@@ -31,6 +33,7 @@ const CLASS = /^[a-z0-9][a-z0-9 -]{0,80}$/;
 const TRANSFORM = /^((translate|rotate|scale)\(\s*-?[\d.]+(\s*[, ]\s*-?[\d.]+){0,2}\s*\)\s*){1,3}$/;
 const VIEWBOX = /^-?\d{1,4}(\s+-?\d{1,4}){3}$/;
 const LIMIT_ELS = 3000;
+const TOPIC = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 const str = (v, max, what) => {
   if (typeof v !== 'string' || !v.trim() || v.length > max) throw new RangeError(`${what}: tekst på høyst ${max} tegn`);
@@ -84,7 +87,18 @@ export function checkEl(el, count = { n: 0 }, depth = 0) {
 }
 
 const CHECK = {
-  subject: (b) => ({ title: str(b.title, 80, 'title'), about: opt(b.about, 400, 'about'), icon: opt(b.icon, 30, 'icon'), soon: b.soon === true }),
+  subject: (b) => {
+    const seen = new Set();
+    return {
+      title: str(b.title, 80, 'title'), about: opt(b.about, 400, 'about'), icon: opt(b.icon, 30, 'icon'), soon: b.soon === true,
+      topics: arr(b.topics, 30, 'topics', (t) => {
+        const id = String(t?.id ?? '');
+        if (!TOPIC.test(id) || seen.has(id)) throw new RangeError('topics.id: unik id');
+        seen.add(id);
+        return { id, label: str(t.label, 60, 'topics.label'), about: opt(t.about, 300, 'topics.about') };
+      }),
+    };
+  },
   level: (b) => ({ title: str(b.title, 80, 'title'), about: opt(b.about, 600, 'about') }),
   lesson: (b) => ({
     title: str(b.title, 120, 'title'),
@@ -92,6 +106,7 @@ const CHECK = {
     text: arr(b.text, 30, 'text', (s) => str(s, 2000, 'text')),
     points: arr(b.points, 20, 'points', (s) => str(s, 400, 'points')),
     fig: b.fig == null ? null : (/^[a-z0-9][a-z0-9-]{0,59}$/.test(b.fig) ? b.fig : (() => { throw new RangeError('fig: id'); })()),
+    topic: b.topic == null || b.topic === '' ? null : (TOPIC.test(String(b.topic)) ? String(b.topic) : (() => { throw new RangeError('topic: id'); })()),
     try: arr(b.try, 8, 'try', (t) => ({ label: str(t?.label, 80, 'try.label'), href: relHref(t?.href) })),
     quiz: arr(b.quiz, 20, 'quiz', (q) => ({ q: str(q?.q, 600, 'quiz.q'), a: str(q?.a, 1500, 'quiz.a') })),
   }),
