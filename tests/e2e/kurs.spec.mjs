@@ -77,13 +77,32 @@ test('utkast er merket for eieren, og øvelsen og kildene har egne sider', async
   await expect(page.getByRole('link', { name: 'Eksempel' })).toHaveAttribute('href', 'https://example.invalid/kilde');
 });
 
-test('storskjerm skjuler menyen og blar med piltastene', async ({ page, isMobile }) => {
+test('storskjerm viser leksjonen som lysbilder uten å rulle, og blar med piltastene', async ({ page, isMobile }) => {
   test.skip(isMobile, 'storskjerm er for PC og projektor');
-  await page.goto('/#/leksjon/prove-a');
-  await page.getByRole('button', { name: /Storskjerm/ }).click();
-  await expect(page.locator('body')).toHaveClass(/kn-big/);
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.fig-caption')).toContainText('2/2');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('heading', { name: 'Leksjon B' })).toBeVisible();
+  for (const size of [{ width: 1920, height: 1080 }, { width: 1024, height: 768 }]) {
+    await page.setViewportSize(size);
+    await page.goto('about:blank');
+    await page.goto('/#/leksjon/prove-a');
+    await page.getByRole('button', { name: /Storskjerm/ }).click();
+    await expect(page.locator('body')).toHaveClass(/kn-big/);
+    await expect(page.locator('.kn-slide-title')).toHaveText('Leksjon A');
+    const fits = () => page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight && [...document.querySelectorAll('.kn-slide-body, .fig-caption')].every((b) => b.scrollHeight <= b.clientHeight + 1));
+    expect(await fits()).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.fig-caption')).toContainText('1/2');
+    expect(await fits()).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.fig-caption')).toContainText('2/2');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.kn-question')).toHaveText('Hva kommer først?');
+    await expect(page.locator('.kn-answer')).toBeHidden();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.kn-answer')).toHaveText('Boksen.');
+    expect(await fits()).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.kn-slide-title')).toHaveText('Leksjon B');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('body')).not.toHaveClass(/kn-big/);
+    await expect(page.getByRole('heading', { name: 'Leksjon B' })).toBeVisible();
+  }
 });
