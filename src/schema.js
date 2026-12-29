@@ -154,7 +154,7 @@ const CHECK = {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`))) throw new RangeError('date: ÅÅÅÅ-MM-DD');
     const station = b.station == null || b.station === '' ? null : String(b.station);
     if (station != null && !/^[a-z0-9][a-z0-9-]{0,40}$/.test(station)) throw new RangeError('station: id i Været');
-    let n = 0;
+    let n = 0, others = 0;
     const tracks = arr(b.tracks, 12, 'tracks', (t) => {
       const pts = arr(t?.pts, 800, 'tracks.pts', (p) => {
         if (!Array.isArray(p) || p.length !== 4) throw new RangeError('tracks.pts: [bredde, lengde, høyde, sekund]');
@@ -164,7 +164,10 @@ const CHECK = {
       });
       if (pts.length < 2) throw new RangeError('tracks.pts: minst to punkter');
       n += pts.length;
-      return { label: str(t.label, 40, 'tracks.label'), me: t.me === true, pts };
+      // Andre piloter heter bare «Pilot 2», «Pilot 3» … (beslutning 0002). Et annet navn blir byttet ut her
+      const me = t.me === true, label = str(t.label, 40, 'tracks.label');
+      if (!me) others++;
+      return { label: me || /^Pilot \d{1,2}$/.test(label) ? label : `Pilot ${others + 1}`, me, pts };
     });
     if (n > 6000) throw new RangeError('tracks: for mange punkter');
     return {
