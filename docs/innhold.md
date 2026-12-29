@@ -5,10 +5,13 @@ Typene og feltene står i `src/schema.js`. Eksempel med oppdiktet innhold: `test
 - **subject** (fag): tittel, om, ikon og `soon`. Ikonet er et navn fra `public/ikoner.js` (`vaeret`, `vinge`, `regler`,
   `sikkerhet`, `utstyr`, `navigasjon`, `forstehjelp`, ellers boka). Med `soon: true` står faget som «Kommer» på forsiden,
   uten lenke og uten punkt i menyen, så nye fag kan varsles før innholdet er klart. Forsiden lager ett kort per fag av
-  seg selv: nivåene, antall leksjoner og tegninger, «Start første leksjon» og øvelsene.
+  seg selv: nivåene, antall leksjoner og tegninger, «Start første leksjon» og øvelsene. `topics` er temaene som går på
+  tvers av nivåene (`{ id, label, about }`), i rekkefølge. Faget kan da vises «Etter tema», med leksjonene i hvert tema
+  per nivå, og tomme nivåer som «Ingen leksjon på dette nivået».
 - **level** (nivå i et fag): tittel og om. Rekkefølgen er `sort`.
 - **lesson** (leksjon i et nivå): tittel, krav i pensum (`ref`), avsnitt, punkter, tegning (`fig`), «Prøv selv»-lenker
-  (relative, f.eks. `../vaeret/termikk`) og spørsmål med svar.
+  (relative, f.eks. `../vaeret/termikk`), spørsmål med svar og tema (`topic`, en id fra faget). Leksjoner med tema får
+  en rad med nivåene, så man kan gå til samme tema på et annet nivå.
 - **fig** (tegning): tittel, beskrivelse (`alt`), `viewBox`, grunnlaget (`base`), scenarioene (`scenes`) og lagene.
   Hvert lag har navn, tekst og elementer. Et scenario (f.eks. flatmark og fjell) har eget grunnlag, og lag med `scene`
   vises bare der. `hide` på et lag skjuler andre lag mens det vises (f.eks. «Med vind» i stedet for søylen uten vind). Et element er `[tag, { attributter }, ...barn]`. Fargene og bevegelsen kommer fra klassene `k-*` i

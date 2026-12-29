@@ -68,3 +68,11 @@ test('eksempeldagen sjekker dato, stasjon og punktene i sporene', () => {
   assert.throws(() => checkBody('day', { ...ok, tracks: [{ label: 'Pilot 1', pts: [[95, 10, 500, 100], [60, 10, 500, 200]] }] }), /utenfor/);
   assert.throws(() => checkBody('day', { ...ok, lat: 'nord' }), /lat/);
 });
+
+test('temaene i faget har unike id-er, og leksjonen peker på et tema', () => {
+  assert.throws(() => checkBody('subject', { title: 'F', topics: [{ id: 'a', label: 'A' }, { id: 'a', label: 'B' }] }), /topics/);
+  assert.throws(() => checkBody('subject', { title: 'F', topics: [{ id: 'Ugyldig id', label: 'A' }] }), /topics/);
+  assert.throws(() => checkBody('lesson', { title: 'L', text: [], topic: '../x' }), /topic/);
+  assert.equal(checkBody('lesson', { title: 'L', text: [] }).topic, null);
+  assert.equal(checkBody('lesson', { title: 'L', text: [], topic: 'termikk' }).topic, 'termikk');
+});
