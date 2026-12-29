@@ -1,27 +1,53 @@
-# <repo-navn>
+# Kunnskap
 
-<!-- Én setning: hva repoet er, og for hvem. -->
+Kurs og guider for piloter på den samlede siden (`/kunnskap/` på app.hofstad.net), bak innlogging. Første fag er
+meteorologi i tre nivåer (Enkel, Middels, Avansert) bygd på kravene i utdanningsprogrammet for paragliding, med
+klikkbare tegninger lag for lag, spørsmål med svar som vises først når man trykker, storskjerm for teoritimer og øvelser
+på ekte dager med varsel og målinger fra Været.
+
+Repoet har bare motoren. Tekst, spørsmål, tegninger, øvelser og kilder står i databasen
+([beslutning 0001](docs/decisions/0001-innholdet-i-databasen.md), [docs/innhold.md](docs/innhold.md)).
+
+## Slik henger det sammen
+
+- Worker `hofstadnet-knowledge` uten egen adresse. Den samlede siden (hofstadnet/app) viser den under `/kunnskap/` over
+  service binding, og Access står foran `/kunnskap/api`.
+- Innloggingen sjekkes av Workeren selv (`src/access.js`): JWT fra Access, og tilgangen fra Konto
+  (`ACCOUNT.access(email, 'kunnskap')`). Eieren (`OWNER_EMAIL`) slipper alltid inn og er den eneste som kan skrive
+  innhold. Alle andre trenger krysset for Kunnskap i Konto, så en elev kan få bare kurset.
+- D1 `hofstadnet-knowledge`: `items` (det som vises nå) og `versions` (alle versjonene, skrives aldri over).
+  Sikkerhetskopi hver natt til R2 `knowledge-backup`, 35 dager (`src/backup.js`), gjenoppretting med
+  `scripts/restore.mjs`.
+- Øvelsene henter varsel og målinger fra Været i nettleseren (`../vaeret/api/v1/…`) med personens egen innlogging.
+  Kunnskap kopierer ingen værdata.
+- Tegningene er SVG fra databasen, laget med `createElementNS` fra en liste med lovlige tagger og attributter
+  (`src/schema.js`, `public/fig.js`). De kan kopieres eller lastes ned som bilde og GIF med tittel og forklaring
+  (`public/snap.js`).
 
 ## Kom i gang
 
-<!-- Hvordan installere, bygge og teste lokalt. -->
+| Kommando | Når |
+|---|---|
+| `npm ci` | Etter kloning og etter endringer i `package-lock.json` |
+| `npm run test:unit` | Etter endringer i `src/` eller `scripts/` |
+| `npm run test:e2e` | Etter endringer i `public/` eller `src/`. Første gang: `npx playwright install chromium` |
+| `npm run dev` | Lokalt på http://localhost:4346/ (testbruker i `.dev.vars`: `DEV_USER`, `OWNER_EMAIL`) |
+| `npm run load -- fil.json` | Legger innhold inn lokalt (bare localhost) |
 
-## Etter at repoet er laget fra malen
+Lokalt er databasen tom. Legg inn prøveinnhold eller en eksport fra Innhold med `npm run load`.
 
-- [ ] Fyll inn denne README-en og `description` på repoet.
-- [ ] Fyll inn `AGENTS.md`: prosjektet, kommandoene og reglene som gjelder repoet. Felles regler:
-      https://github.com/hofstadnet/guidelines.
-- [ ] `.github/workflows/code-scanning.yml`: legg til språkene repoet bruker.
-- [ ] `.github/dependabot.yml`: slå på økosystemene repoet bruker.
-- [ ] `.github/workflows/dependabot-automerge.yml`: utvid til flere økosystemer når repoet har tester som fanger
-      brudd, og bruk et app-token hvis repoet publiserer ved push til `main`.
-- [ ] Privat repo: slett `.github/workflows/scorecard.yml`.
-- [ ] Legg repoet til i `github.json` i [hofstadnet/operations](https://github.com/hofstadnet/operations) (synlighet,
-      beskrivelse og påkrevde sjekker) i en pull request, og kjør `node scripts/apply-settings.mjs --repo <navn>` og så
-      `--apply` der når den er merget. Det setter regelsettet, sikkerhetsinnstillingene og tilgangen for teamet, som
-      ikke følger med når et repo lages fra en mal. Et repo som ikke står i `github.json`, meldes av den ukentlige
-      kontrollen.
-- [ ] Legg til en `build`/`test`-jobb og legg den til som påkrevd sjekk i `github.json`.
+## Oppsett første gang
+
+1. Kjør `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1` i mappen til repoet. Den lager miljøet
+   `production`, databasen, bøtta og publiseringstokenet, og spør om eieren.
+2. Den samlede siden får delen `kunnskap` (hofstadnet/app, «Ny del»). Sett så aud-en fra Access-appen der i
+   repovariabelen: `gh variable set ACCESS_AUD --repo hofstadnet/knowledge --body <aud>`.
+3. Konto får siden `kunnskap` (hofstadnet/account), så krysset vises i Konto › Admin.
+4. Legg inn innholdet under Innhold › Importer fra fil.
+
+## Publisering
+
+[ci.yml](.github/workflows/ci.yml) tester hver pull request og publiserer fra `main` i miljøet `production`.
 
 ## Sikkerhet
 

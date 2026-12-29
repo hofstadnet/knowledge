@@ -1,0 +1,72 @@
+// Innholdet i databasen: hver lagring er en ny versjon, gamle versjoner blir stående, og utkast vises bare for eieren.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakeD1 } from '../support/d1.mjs';
+import { put, get, list, versions, version, remove } from '../../src/store.js';
+import { tree, lesson, search } from '../../src/api.js';
+import { ITEMS } from '../support/innhold.mjs';
+
+const load = async (db) => { for (const it of ITEMS) await put(db, it); return db; };
+
+test('hver endring gir en ny versjon, og de gamle kan hentes', async () => {
+  const db = fakeD1();
+  const a = { kind: 'page', id: 'side', published: true, body: { title: 'Første', text: ['a'] } };
+  assert.equal((await put(db, a)).version, 1);
+  assert.deepEqual(await put(db, a), { version: 1, unchanged: true });
+  assert.equal((await put(db, { ...a, body: { title: 'Andre', text: ['b'] } })).version, 2);
+  assert.deepEqual((await versions(db, 'page', 'side')).map((v) => v.version), [2, 1]);
+  assert.equal((await version(db, 'page', 'side', 1)).title, 'Første');
+  assert.equal((await get(db, 'page', 'side')).title, 'Andre');
+});
+
+test('lagring fra en gammel versjon gir konflikt', async () => {
+  const db = fakeD1();
+  const a = { kind: 'page', id: 'side', published: true, body: { title: 'A', text: ['a'] } };
+  await put(db, a);
+  await put(db, { ...a, body: { title: 'B', text: ['b'] }, base: 1 });
+  await assert.rejects(put(db, { ...a, body: { title: 'C', text: ['c'] }, base: 1 }), (e) => e.conflict === 2);
+});
+
+test('sletting tar bort fra lesingen, men versjonene blir', async () => {
+  const db = fakeD1();
+  await put(db, { kind: 'page', id: 'side', published: true, body: { title: 'A', text: ['a'] } });
+  assert.deepEqual(await remove(db, 'page', 'side'), { removed: true });
+  assert.equal(await get(db, 'page', 'side'), null);
+  assert.equal((await versions(db, 'page', 'side')).length, 1);
+  assert.equal((await put(db, { kind: 'page', id: 'side', published: true, body: { title: 'B', text: ['b'] } })).version, 2);
+});
+
+test('ugyldig id og kropp stoppes før lagring', async () => {
+  const db = fakeD1();
+  await assert.rejects(put(db, { kind: 'page', id: '../x', body: { title: 'A', text: [] } }), /ugyldig id/);
+  await assert.rejects(put(db, { kind: 'fig', id: 'f', body: { title: 'F', alt: 'a', viewBox: '0 0 1 1', base: [['script', {}]] } }), /ukjent tag/);
+});
+
+test('utkast vises bare for eieren', async () => {
+  const db = await load(fakeD1());
+  assert.equal((await list(db, 'lesson')).some((l) => l.id === 'prove-utkast'), false);
+  assert.equal((await list(db, 'lesson', { owner: true })).some((l) => l.id === 'prove-utkast'), true);
+  assert.equal(await lesson(db, 'prove-utkast'), null);
+  assert.ok(await lesson(db, 'prove-utkast', { owner: true }));
+});
+
+test('treet og leksjonen henger sammen på tvers av nivåene', async () => {
+  const db = await load(fakeD1());
+  const t = await tree(db);
+  assert.equal(t.subjects[0].id, 'prove-fag');
+  assert.deepEqual(t.subjects[0].levels.map((l) => l.id), ['prove-niva', 'prove-niva-2']);
+  assert.equal(t.subjects[0].levels[0].lessons[0].fig, true);
+  assert.equal('text' in t.subjects[0].levels[0].lessons[0], false);
+  const a = await lesson(db, 'prove-a');
+  assert.equal(a.fig.layers.length, 2);
+  assert.equal(a.prev, null);
+  assert.equal(a.next.id, 'prove-b');
+  assert.equal((await lesson(db, 'prove-b')).prev.id, 'prove-a');
+});
+
+test('søket finner leksjoner på titler og tekst, uten aksenter', async () => {
+  const db = await load(fakeD1());
+  assert.deepEqual((await search(db, 'BOBLER')).map((h) => h.href), ['#/leksjon/prove-a']);
+  assert.deepEqual(await search(db, 'ikke'), []);
+  assert.equal((await search(db, 'ikke', { owner: true })).length, 1);
+});

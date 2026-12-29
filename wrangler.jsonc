@@ -1,0 +1,36 @@
+// Kunnskap (Worker hofstadnet-knowledge). Ingen egen adresse: den vises under /kunnskap/ på den samlede siden
+// (hofstadnet/app) over service binding, der Access står foran /kunnskap/api. Databasen lages av publiseringen første
+// gang (database_id settes inn der). OWNER_EMAIL og ACCESS_AUD er hemmeligheter i miljøet production.
+// Lokalt: npm run dev (testbruker i .dev.vars: DEV_USER, OWNER_EMAIL)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hofstadnet-knowledge",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-21",
+  "workers_dev": false,
+  "preview_urls": false,
+  "dev": { "ip": "127.0.0.1", "port": 4346, "local_protocol": "http", "host": "localhost" },
+  // Teamet i Access (ikke hemmelig, står også hos Konto). APP_ORIGINS: den samlede siden, som får skrive.
+  "vars": { "ACCESS_TEAM_DOMAIN": "yellow-sun-72e5.cloudflareaccess.com", "APP_ORIGINS": "https://app.hofstad.net" },
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+  // Innholdet med alle versjonene (src/store.js, beslutning 0001)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "hofstadnet-knowledge" }
+  ],
+  // Sikkerhetskopien hver natt (src/backup.js). Bøtta lages av publiseringen første gang.
+  "r2_buckets": [
+    { "binding": "BACKUP", "bucket_name": "knowledge-backup" }
+  ],
+  // Den felles kontoen: tilgangen (krysset «kunnskap»), toppfeltet og /konto/ (src/access.js, src/konto.js)
+  "services": [
+    { "binding": "ACCOUNT", "service": "hofstadnet-account", "entrypoint": "AccountApi" }
+  ],
+  // Kl. 03:23 UTC: sikkerhetskopien
+  "triggers": { "crons": ["23 3 * * *"] },
+  // Logger uten IP, nettleserinfo og adresser. invocation_logs og traces tar med hele adressen og er av.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 },
+    "traces": { "enabled": false }
+  }
+}

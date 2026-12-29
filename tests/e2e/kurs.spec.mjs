@@ -1,0 +1,69 @@
+// Kurset i nettleseren med oppdiktet innhold: oversikten, en leksjon med tegning lag for lag, bilde av tegningen,
+// storskjerm og svarene som vises først når man trykker.
+import { test, expect } from '@playwright/test';
+import { ITEMS } from '../support/innhold.mjs';
+
+test.beforeAll(async ({ request, baseURL }) => {
+  for (const { kind, id, parent = null, sort = 0, published = false, body } of ITEMS) {
+    const r = await request.put(`${baseURL}/api/admin/items/${kind}/${id}`, { data: { parent, sort, published, body }, headers: { Origin: baseURL } });
+    expect(r.ok(), `${kind}/${id}`).toBeTruthy();
+  }
+});
+
+test('oversikten viser faget, og leksjonen bygger tegningen lag for lag', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/konto\//.test(m.text())) errors.push(m.text()); });
+  await page.goto('/#/');
+  await expect(page.getByText('Prøvefag').first()).toBeVisible();
+  await page.goto('/#/leksjon/prove-a');
+  await expect(page.getByRole('heading', { name: 'Leksjon A' })).toBeVisible();
+  const caption = page.locator('.fig-caption');
+  await expect(caption).toContainText('1/2');
+  await expect(caption).toContainText('Først kommer boksen.');
+  await expect(page.locator('[data-layer="sirkel"]')).not.toHaveClass(/is-on/);
+  await page.getByRole('button', { name: 'Neste lag' }).click();
+  await expect(caption).toContainText('Så kommer sirkelen.');
+  await expect(page.locator('[data-layer="sirkel"]')).toHaveClass(/is-on/);
+  // Et lag kan slås av for seg
+  await page.locator('.fig-chip', { hasText: 'Boksen' }).click();
+  await expect(page.locator('[data-layer="boks"]')).toHaveClass(/is-on/);
+  expect(errors).toEqual([]);
+});
+
+test('svaret vises først når man trykker', async ({ page }) => {
+  await page.goto('/#/leksjon/prove-a');
+  const q = page.locator('.kn-q').first();
+  await expect(q.getByText('Boksen.')).toBeHidden();
+  await q.locator('summary').click();
+  await expect(q.getByText('Boksen.')).toBeVisible();
+});
+
+test('tegningen kan lastes ned som bilde og GIF', async ({ page }) => {
+  await page.goto('/#/leksjon/prove-a');
+  await page.getByRole('button', { name: 'Bilde av dette' }).click();
+  const [png] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Last ned bilde' }).click()]);
+  expect(png.suggestedFilename()).toBe('kunnskap-prove-tegning-1.png');
+  await page.getByRole('button', { name: 'GIF av alle lagene' }).click();
+  await expect(page.locator('.fig-share-status')).toContainText('GIF-en er klar', { timeout: 20e3 });
+  const [gif] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Last ned GIF' }).click()]);
+  expect(gif.suggestedFilename()).toBe('kunnskap-prove-tegning.gif');
+});
+
+test('utkast er merket for eieren, og øvelsen og kildene har egne sider', async ({ page }) => {
+  await page.goto('/#/leksjon/prove-utkast');
+  await expect(page.getByText(/utkast/i).first()).toBeVisible();
+  await page.goto('/#/side/prove-kilder');
+  await expect(page.getByRole('link', { name: 'Eksempel' })).toHaveAttribute('href', 'https://example.invalid/kilde');
+});
+
+test('storskjerm skjuler menyen og blar med piltastene', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'storskjerm er for PC og projektor');
+  await page.goto('/#/leksjon/prove-a');
+  await page.getByRole('button', { name: /Storskjerm/ }).click();
+  await expect(page.locator('body')).toHaveClass(/kn-big/);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.fig-caption')).toContainText('2/2');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: 'Leksjon B' })).toBeVisible();
+});
