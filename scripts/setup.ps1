@@ -87,7 +87,9 @@ if ($Replace -or $have -notcontains 'CLOUDFLARE_DEPLOY_TOKEN') {
   if (-not $boot) { throw 'Oppstartstokenet kan ikke være tomt.' }
   $api = 'https://api.cloudflare.com/client/v4'
   $h = @{ Authorization = "Bearer $boot" }
-  $json = { param($o) [Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Depth 12 -Compress)) }
+  # Kroppen sendes som UTF-8-bytes. Kommaet foran hindrer at PowerShell 5.1 pakker ut tabellen til enkeltbytes, som
+  # Invoke-RestMethod da sender som tekst («Malformed JSON»).
+  $json = { param($o) , [byte[]][Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Depth 12 -Compress)) }
   # Hvert steg sier hva som feilet, så det er lett å se om det er oppstartstokenet eller det nye tokenet
   $step = 'sjekke oppstartstokenet (er det et kontotoken for riktig konto?)'
   try {
