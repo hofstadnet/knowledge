@@ -37,7 +37,7 @@ export async function lesson(db, id, { owner = false } = {}) {
   return {
     id: l.id, title: l.title, ref: l.ref, text: l.text, points: l.points, try: l.try, quiz: l.quiz, version: l.version, published: l.published,
     level: level ? { id: level.id, title: level.title, subject: level.parent } : null,
-    fig: fig ? { id: fig.id, title: fig.title, alt: fig.alt, viewBox: fig.viewBox, base: fig.base, layers: fig.layers } : null,
+    fig: fig ? { id: fig.id, title: fig.title, alt: fig.alt, viewBox: fig.viewBox, base: fig.base, scenes: fig.scenes || [], layers: fig.layers } : null,
     prev: i > 0 ? order[i - 1] : null,
     next: i >= 0 && i < order.length - 1 ? order[i + 1] : null,
   };

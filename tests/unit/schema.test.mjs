@@ -45,3 +45,14 @@ test('ukjente felt følger ikke med', () => {
   assert.throws(() => checkBody('ukjent', {}), /ukjent type/);
   assert.throws(() => checkBody('lesson', []), /objekt/);
 });
+
+test('scenarioer og lag som skjuler andre lag', () => {
+  const fig = (layers, scenes = [{ id: 'a', label: 'A', base: [['rect', { x: 0 }]] }, { id: 'b', label: 'B' }]) => checkBody('fig', { title: 'F', alt: 'a', viewBox: '0 0 10 10', scenes, layers });
+  const ok = fig([{ id: 'l1', label: 'L', text: 't', scene: 'a' }, { id: 'l2', label: 'L', text: 't', hide: ['l1'] }]);
+  assert.deepEqual(ok.scenes.map((s) => s.id), ['a', 'b']);
+  assert.equal(ok.layers[0].scene, 'a');
+  assert.deepEqual(ok.layers[1].hide, ['l1']);
+  assert.throws(() => fig([{ id: 'l1', label: 'L', text: 't', scene: 'c' }]), /ukjent scenario/);
+  assert.throws(() => fig([{ id: 'l1', label: 'L', text: 't', hide: ['Ugyldig id'] }]), /hide/);
+  assert.throws(() => fig([], [{ id: 'a', label: 'A', base: [['script', {}]] }]), /ukjent tag/);
+});

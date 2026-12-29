@@ -6,7 +6,9 @@
 // - lesson (leksjon, forelder er nivået): { title, ref?, text[], points[], fig?, try[{ label, href }], quiz[{ q, a }] }
 //   ref: hvilket krav i pensumet den dekker. href er relativ til den samlede siden (../vaeret/termikk) eller en annen
 //   leksjon (#/leksjon/<id>), aldri en full adresse.
-// - fig (tegning): { title, alt, viewBox, base[el], layers[{ id, label, text, els[el] }] }. Et element er
+// - fig (tegning): { title, alt, viewBox, base[el], layers[{ id, label, text, hide?[id], els[el] }] }. hide: lag som
+//   skjules mens dette laget vises (f.eks. «Med vind» i stedet for søylen uten vind). scenes[{ id, label, base[el] }]
+//   og layer.scene: scenarioer man bytter mellom i samme tegning. Et element er
 //   [tag, { attributter }, ...barn], der et barn er et element eller en tekst. Bare tagger og attributter fra listene
 //   under: ingen lenker, skript, bilder eller hendelser.
 // - exercise (øvelse på en ekte dag, forelder er faget): { title, about, before[], after[] }
@@ -92,11 +94,24 @@ const CHECK = {
       alt: str(b.alt, 600, 'alt'),
       viewBox: String(b.viewBox),
       base: arr(b.base, 400, 'base', (e) => checkEl(e, count)),
-      layers: arr(b.layers, 12, 'layers', (l) => {
+      // Scenarioer man kan bytte mellom i samme tegning (f.eks. flatmark og fjell): eget grunnlag per scenario, og lag
+      // som bare hører til ett av dem (layer.scene). Lag uten scene vises i alle.
+      scenes: arr(b.scenes, 4, 'scenes', (sc) => {
+        const id = String(sc?.id ?? '');
+        if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id)) throw new RangeError('scenes.id: id');
+        return { id, label: str(sc.label, 40, 'scenes.label'), base: arr(sc.base, 400, 'scenes.base', (e) => checkEl(e, count)) };
+      }),
+      layers: arr(b.layers, 24, 'layers', (l) => {
         const id = String(l?.id ?? '');
         if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) || ids.has(id)) throw new RangeError('layers.id: unik id');
         ids.add(id);
-        return { id, label: str(l.label, 60, 'layers.label'), text: str(l.text, 800, 'layers.text'), els: arr(l.els, 400, 'layers.els', (e) => checkEl(e, count)) };
+        const hide = arr(l.hide, 12, 'layers.hide', (h) => {
+          if (typeof h !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(h)) throw new RangeError('layers.hide: id til et lag');
+          return h;
+        });
+        const scene = l.scene == null ? null : String(l.scene);
+        if (scene != null && !(b.scenes || []).some((sc) => sc?.id === scene)) throw new RangeError('layers.scene: ukjent scenario');
+        return { id, label: str(l.label, 60, 'layers.label'), text: str(l.text, 800, 'layers.text'), ...(hide.length ? { hide } : {}), ...(scene ? { scene } : {}), els: arr(l.els, 400, 'layers.els', (e) => checkEl(e, count)) };
       }),
     };
   },
