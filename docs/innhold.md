@@ -21,7 +21,7 @@ Typene og feltene står i `src/schema.js`. Eksempel med oppdiktet innhold: `test
   `k-flow` for vind, `k-up` for varm luft som stiger og `k-down` for kald luft som synker eller renner ned. Bevegelse
   stopper når nettleseren ber om ro.
 - **exercise** (øvelse på en ekte dag): tittel, om, spørsmål før og etter.
-- **day** (eksempeldag, forelder er øvelsen): tittel, dato, startsted med posisjon og høyde, stasjonen i Været,
+- **day** (eksempeldag, forelder er øvelsen): tittel, dato, startsted med posisjon og høyde, stasjonen i Været (`null` for eldre dager uten lagret varsel og målinger: da vises bare sporene),
   om, sammendrag, fasit (story), egne spørsmål før og etter, og sporene. Et spor er en merkelapp («Pilot 2», aldri et
   navn), om det er eierens, og punktene `[bredde, lengde, høyde, sekund]`, der sekund er UTC fra midnatt. Høyst 12
   spor og 6 000 punkter. Siden viser dem på kart og som høyde over tid med varslet termikktopp og skybase
