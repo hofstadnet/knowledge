@@ -76,3 +76,10 @@ test('temaene i faget har unike id-er, og leksjonen peker på et tema', () => {
   assert.equal(checkBody('lesson', { title: 'L', text: [] }).topic, null);
   assert.equal(checkBody('lesson', { title: 'L', text: [], topic: 'termikk' }).topic, 'termikk');
 });
+
+test('andre piloter på en eksempeldag heter bare Pilot 2, Pilot 3 …', async () => {
+  const pts = [[60, 10, 500, 100], [60.1, 10.1, 900, 200]];
+  const b = checkBody('day', { title: 'Dag', date: '2025-06-15', place: 'Start', lat: 60, lon: 10, tracks: [
+    { label: 'Meg', me: true, pts }, { label: 'Ola Nordmann', pts }, { label: 'Pilot 7', pts }, { label: 'Kari', pts }] });
+  assert.deepEqual(b.tracks.map((t) => t.label), ['Meg', 'Pilot 2', 'Pilot 7', 'Pilot 4']);
+});

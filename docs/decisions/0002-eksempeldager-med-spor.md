@@ -15,6 +15,8 @@ distanseturer, med hans egne spor og sporene til de andre som fløy samme dag.
 - Sporene er forenklet til noen hundre punkter (bredde, lengde, høyde og tid). Eierens egne turer kan vises. De andre
   pilotene vises bare som «Pilot 2», «Pilot 3» og så videre, uten navn, klubb, vinge eller lenke. Navn kommer bare
   inn hvis piloten selv har sagt ja.
+  Skjemaet (`src/schema.js`) håndhever det: et spor som ikke er `me`, og ikke heter «Pilot N», får navnet «Pilot N».
+  Sier en pilot ja til navn, endres skjemaet i samme omgang.
 - Varsel og målinger hentes fortsatt fra Været med brukerens innlogging. Kunnskap lagrer ingen værdata.
 - Bare de som har tilgang til Kunnskap, ser dagene. Sporene og navnene står aldri i GitHub.
 

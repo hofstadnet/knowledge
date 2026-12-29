@@ -27,6 +27,9 @@ export async function lesson(db, id, { owner = false } = {}) {
   if (!l) return null;
   const fig = l.fig ? await get(db, 'fig', l.fig, { owner }) : null;
   const level = l.parent ? await get(db, 'level', l.parent, { owner }) : null;
+  // En publisert leksjon under et nivå eller fag som ikke er publisert, finnes ikke for andre enn eieren
+  if (l.parent && !level) return null;
+  if (level?.parent && !(await get(db, 'subject', level.parent, { owner }))) return null;
   // Rekkefølgen i faget: nivåene etter sort, og leksjonene etter sort i hvert nivå
   let order = [], topic = null;
   if (level?.parent) {
@@ -60,6 +63,8 @@ export async function lesson(db, id, { owner = false } = {}) {
 export async function plain(db, kind, id, { owner = false } = {}) {
   const x = await get(db, kind, id, { owner });
   if (!x) return null;
+  // En eksempeldag under en øvelse som ikke er publisert, finnes ikke for andre enn eieren
+  if (kind === 'day' && x.parent && !(await exerciseVisible(db, x.parent, { owner }))) return null;
   const { at, sort, ...rest } = x;
   return rest;
 }
@@ -83,8 +88,13 @@ export async function search(db, q, { owner = false } = {}) {
 }
 
 /** En øvelse med eksempeldagene (bare tittel, dato og sted). */
-export async function exerciseWithDays(db, id, { owner = false } = {}) {
+async function exerciseVisible(db, id, { owner = false } = {}) {
   const x = await get(db, 'exercise', id, { owner });
+  return x && (!x.parent || (await get(db, 'subject', x.parent, { owner }))) ? x : null;
+}
+
+export async function exerciseWithDays(db, id, { owner = false } = {}) {
+  const x = await exerciseVisible(db, id, { owner });
   if (!x) return null;
   const days = await list(db, 'day', { owner, parent: id });
   return { ...x, days: days.map((d) => ({ id: d.id, title: d.title, date: d.date, place: d.place, about: d.about, published: d.published, pilots: d.tracks.length, km: longest(d.tracks) })) };

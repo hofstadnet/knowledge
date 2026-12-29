@@ -124,3 +124,19 @@ test('søket i skallet gir leksjoner', async () => {
   assert.deepEqual((await call(e, '/api/produkt/v1/sok?q=skyer')).body.hits.map((h) => h.href), ['#/leksjon/prove-b']);
   assert.deepEqual((await call(e, '/api/produkt/v1/sok?q=s')).body.hits, []);
 });
+
+test('en publisert dag eller leksjon under en øvelse eller et nivå som ikke er publisert, finnes ikke for elever', async () => {
+  const e = await env({ user: ELEV });
+  assert.equal((await call(e, '/api/v1/days/prove-eksempeldag')).status, 200);
+  assert.equal((await call(e, '/api/v1/lessons/prove-a')).status, 200);
+  await put(e.DB, { kind: 'exercise', id: 'prove-dag', parent: 'prove-fag', published: false, body: { title: 'Prøvedag', about: 'Øv på en dag.' } });
+  await put(e.DB, { kind: 'level', id: 'prove-niva', parent: 'prove-fag', sort: 1, published: false, body: { title: 'Første nivå', about: 'Det første.' } });
+  clearKontoCache();
+  assert.equal((await call(e, '/api/v1/days/prove-eksempeldag')).status, 404);
+  assert.equal((await call(e, '/api/v1/exercises/prove-dag')).status, 404);
+  assert.equal((await call(e, '/api/v1/lessons/prove-a')).status, 404);
+  // Eieren ser dem fortsatt
+  const o = await env();
+  await put(o.DB, { kind: 'exercise', id: 'prove-dag', parent: 'prove-fag', published: false, body: { title: 'Prøvedag', about: 'Øv på en dag.' } });
+  assert.equal((await call(o, '/api/v1/days/prove-eksempeldag')).status, 200);
+});
