@@ -58,7 +58,8 @@ test('treet og leksjonen henger sammen på tvers av nivåene', async () => {
   assert.equal(t.subjects[0].levels[0].lessons[0].fig, true);
   assert.equal('text' in t.subjects[0].levels[0].lessons[0], false);
   const a = await lesson(db, 'prove-a');
-  assert.equal(a.fig.layers.length, 2);
+  assert.equal(a.fig.layers.length, 3);
+  assert.deepEqual(a.fig.scenes.map((s) => s.id), ['flat', 'bakke']);
   assert.equal(a.prev, null);
   assert.equal(a.next.id, 'prove-b');
   assert.equal((await lesson(db, 'prove-b')).prev.id, 'prove-a');

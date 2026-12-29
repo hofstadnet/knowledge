@@ -51,6 +51,8 @@ function defs() {
   lin('k-g-rock', [[0, 'k-s-rock-top'], [1, 'k-s-rock-low']]);
   lin('k-g-cloud', [[0, 'k-s-cloud-top'], [1, 'k-s-cloud-low']]);
   lin('k-g-sea', [[0, 'k-s-sea-top'], [1, 'k-s-sea-low']]);
+  // Termikksøylen: varm nederst, kjøligere oppover
+  lin('k-g-thermal', [[0, 'k-s-th-top'], [0.55, 'k-s-th-mid'], [1, 'k-s-th-low']]);
   const sun = svgEl('radialGradient', { id: 'k-g-sun', cx: 0.5, cy: 0.5, r: 0.5 });
   for (const [off, cls] of [[0, 'k-s-sun-in'], [0.55, 'k-s-sun-mid'], [1, 'k-s-sun-out']]) sun.append(svgEl('stop', { offset: off, class: cls }));
   d.append(sun);
@@ -60,6 +62,9 @@ function defs() {
   const glow = svgEl('filter', { id: 'k-f-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' });
   glow.append(svgEl('feGaussianBlur', { stdDeviation: 6 }));
   d.append(glow);
+  const blur = svgEl('filter', { id: 'k-f-blur', x: '-20%', y: '-10%', width: '140%', height: '120%' });
+  blur.append(svgEl('feGaussianBlur', { stdDeviation: 5 }));
+  d.append(blur);
   return d;
 }
 
@@ -67,7 +72,7 @@ function defs() {
 const DOTS_PER_LINE = 4, DOTS_MAX = 32;
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Små prikker som glir langs hver strømlinje (path med klassen k-stream), i laget linja står i. */
+/** Små prikker som glir langs hver strømlinje (path med klassen k-stream), i laget linja står i. k-up: varm luft som stiger. */
 function particles(svg, figId) {
   if (calm()) return;
   let n = 0;
@@ -79,7 +84,7 @@ function particles(svg, figId) {
     try { len = p.getTotalLength() || len; } catch { /* ikke målt før den vises */ }
     const dur = Math.max(3, Math.min(9, len / 110));
     for (let k = 0; k < DOTS_PER_LINE && n < DOTS_MAX; k++, n++) {
-      const c = svgEl('circle', { r: 3, class: 'k-particle', 'data-particle': '' });
+      const c = svgEl('circle', { r: 3, class: p.classList.contains('k-up') ? 'k-particle k-particle-up' : 'k-particle', 'data-particle': '' });
       const m = svgEl('animateMotion', { dur: `${dur.toFixed(2)}s`, repeatCount: 'indefinite', begin: `${(-k * dur / DOTS_PER_LINE).toFixed(2)}s`, rotate: 'auto' });
       m.append(svgEl('mpath', { href: `#${id}` }));
       c.append(m);
@@ -98,10 +103,20 @@ const btn = (text, cls, label) => {
 };
 
 /**
- * Tegningen med lag og kontroller i box. Gir { step(n), count } så storskjermen kan bla med tastene.
- * fig: { title, alt, viewBox, base[], layers[{ id, label, text, els[] }] }
+ * Tegningen med lag og kontroller i box. Gir { step(n), count, at() } så storskjermen kan bla med tastene.
+ * fig: { title, alt, viewBox, base[], scenes[{ id, label, base[] }], layers[{ id, label, text, scene?, hide?, els[] }] }
+ * Har tegningen scenarioer, velges det første, og et bytte tegner den på nytt med lagene til det nye.
  */
 export function renderFig(box, fig) {
+  let inner = null;
+  const show = (scene) => { inner = drawFig(box, fig, scene, show); };
+  show(fig.scenes?.[0]?.id || null);
+  return { step: (d) => inner.step(d), get count() { return inner.count; }, at: () => inner.at() };
+}
+
+function drawFig(box, fig, sceneId, onScene) {
+  const scene = (fig.scenes || []).find((sc) => sc.id === sceneId) || null;
+  const view = { ...fig, title: scene ? `${fig.title}: ${scene.label.toLowerCase()}` : fig.title, file: scene ? `${fig.id}-${scene.id}` : fig.id };
   box.replaceChildren();
   box.classList.add('fig');
   const svg = document.createElementNS(NS, 'svg');
@@ -116,9 +131,9 @@ export function renderFig(box, fig) {
   svg.append(svgEl('rect', { x: 0, y: 0, width: vw, height: vh, class: 'k-sky' }));
   const base = document.createElementNS(NS, 'g');
   base.setAttribute('class', 'fig-base');
-  for (const e of fig.base || []) { const n = build(e); if (n) base.append(n); }
+  for (const e of [...(fig.base || []), ...(scene?.base || [])]) { const n = build(e); if (n) base.append(n); }
   svg.append(base);
-  const layers = (fig.layers || []).map((l) => {
+  const layers = (fig.layers || []).filter((l) => !l.scene || l.scene === sceneId).map((l) => {
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'fig-layer');
     g.dataset.layer = l.id;
@@ -133,6 +148,19 @@ export function renderFig(box, fig) {
   h.className = 'fig-title';
   h.textContent = fig.title;
   head.append(h);
+  if ((fig.scenes || []).length > 1) {
+    const sw = document.createElement('div');
+    sw.className = 'fig-scenes';
+    sw.setAttribute('role', 'group');
+    sw.setAttribute('aria-label', 'Scenario');
+    for (const sc of fig.scenes) {
+      const b = btn(sc.label, 'fig-scene');
+      b.setAttribute('aria-pressed', String(sc.id === sceneId));
+      b.addEventListener('click', () => { if (sc.id !== sceneId) onScene(sc.id); });
+      sw.append(b);
+    }
+    head.append(sw);
+  }
 
   const chips = document.createElement('div');
   chips.className = 'fig-chips';
@@ -157,9 +185,12 @@ export function renderFig(box, fig) {
 
   // on: hvilke lag som vises. cur: laget teksten gjelder.
   let on = new Set(), cur = -1;
+  // Lag som et annet synlig lag erstatter (hide), vises ikke selv om de er slått på
+  const hiddenBy = (set) => new Set(layers.filter((_, i) => set.has(i)).flatMap((l) => l.hide || []));
   const paint = () => {
+    const hid = hiddenBy(on);
     layers.forEach((l, i) => {
-      l.g.classList.toggle('is-on', on.has(i));
+      l.g.classList.toggle('is-on', on.has(i) && !hid.has(l.id));
       l.g.classList.toggle('is-cur', i === cur);
       l.chip.setAttribute('aria-pressed', String(on.has(i)));
       l.chip.classList.toggle('is-cur', i === cur);
@@ -193,11 +224,11 @@ export function renderFig(box, fig) {
   next.addEventListener('click', () => step(cur + 1));
   all.addEventListener('click', () => { on = new Set(layers.map((_, i) => i)); cur = layers.length - 1; paint(); });
 
-  particles(svg, fig.id || 'fig');
+  particles(svg, view.file || 'fig');
   const wrap = document.createElement('div');
   wrap.className = 'fig-wrap';
   wrap.append(svg);
-  const share = sharePanel({ svg, fig, layers, state: () => ({ on, cur }) });
+  const share = sharePanel({ svg, fig: view, layers, state: () => ({ on, cur }), hiddenBy });
   box.append(head, wrap, caption, layers.length ? nav : '', layers.length ? chips : '', share);
   step(layers.length ? 0 : -1);
   return { step: (d) => step(cur + d), count: layers.length, at: () => cur };
@@ -210,7 +241,7 @@ const PNG_W = 1600, GIF_W = 900;
  * Valgene under tegningen: Bilde av det som vises, og GIF av alle lagene. Når bildet er laget, kommer Kopier, Del og
  * Last ned. De er egne trykk fordi nettleserne krever et trykk for utklippstavlen og deling.
  */
-function sharePanel({ svg, fig, layers, state }) {
+function sharePanel({ svg, fig, layers, state, hiddenBy }) {
   const box = document.createElement('div');
   box.className = 'fig-share';
   const make = document.createElement('div');
@@ -230,7 +261,7 @@ function sharePanel({ svg, fig, layers, state }) {
   };
   const b = (text, f, cls = 'hn-btn') => { const x = btn(text, cls); x.addEventListener('click', go(f)); return x; };
 
-  const shownAt = (on, cur) => (i) => (i === cur ? 'cur' : on.has(i) ? 'on' : 'off');
+  const shownAt = (on, cur) => { const hid = hiddenBy(on); return (i) => (hid.has(layers[i].id) ? 'off' : i === cur ? 'cur' : on.has(i) ? 'on' : 'off'); };
   const frame = async (snap, width, scale, on, cur, minText = 0) => {
     const cv = await snap.figCanvas(svg, { width, shown: shownAt(on, cur) });
     const l = layers[cur];
@@ -261,7 +292,7 @@ function sharePanel({ svg, fig, layers, state }) {
       const { canvas } = await frame(snap, PNG_W, PNG_W / 800, on, cur);
       const blob = await snap.pngBlob(canvas);
       status.textContent = 'Bildet er klart, med tittel og forklaring.';
-      await offer(snap, blob, snap.fileName(fig.id, 'png', cur >= 0 ? cur + 1 : null));
+      await offer(snap, blob, snap.fileName(fig.file, 'png', cur >= 0 ? cur + 1 : null));
     }),
   );
   if (layers.length > 1) {
@@ -286,7 +317,7 @@ function sharePanel({ svg, fig, layers, state }) {
       const blob = snap.gifBlob(frames);
       const kb = Math.round(blob.size / 1024);
       status.textContent = `GIF-en er klar (${kb > 1024 ? `${(kb / 1024).toFixed(1).replace('.', ',')} MB` : `${kb} kB`}), ett lag om gangen.`;
-      await offer(snap, blob, snap.fileName(fig.id, 'gif'));
+      await offer(snap, blob, snap.fileName(fig.file, 'gif'));
     }));
   }
   box.append(make, acts, status);

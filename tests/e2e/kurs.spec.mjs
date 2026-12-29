@@ -31,6 +31,20 @@ test('oversikten viser faget, og leksjonen bygger tegningen lag for lag', async 
   expect(errors).toEqual([]);
 });
 
+test('scenarioet byttes, og et lag kan erstatte et annet', async ({ page }) => {
+  await page.goto('/#/leksjon/prove-a');
+  await expect(page.locator('.fig-chip')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Bakke' }).click();
+  await expect(page.getByRole('button', { name: 'Bakke' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.fig-chip')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Vis alle lagene' }).click();
+  await expect(page.locator('[data-layer="trekant"]')).toHaveClass(/is-on/);
+  await expect(page.locator('[data-layer="boks"]')).not.toHaveClass(/is-on/);
+  await page.getByRole('button', { name: 'Bilde av dette' }).click();
+  const [png] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Last ned bilde' }).click()]);
+  expect(png.suggestedFilename()).toBe('kunnskap-prove-tegning-bakke-3.png');
+});
+
 test('svaret vises først når man trykker', async ({ page }) => {
   await page.goto('/#/leksjon/prove-a');
   const q = page.locator('.kn-q').first();
@@ -43,11 +57,11 @@ test('tegningen kan lastes ned som bilde og GIF', async ({ page }) => {
   await page.goto('/#/leksjon/prove-a');
   await page.getByRole('button', { name: 'Bilde av dette' }).click();
   const [png] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Last ned bilde' }).click()]);
-  expect(png.suggestedFilename()).toBe('kunnskap-prove-tegning-1.png');
+  expect(png.suggestedFilename()).toBe('kunnskap-prove-tegning-flat-1.png');
   await page.getByRole('button', { name: 'GIF av alle lagene' }).click();
   await expect(page.locator('.fig-share-status')).toContainText('GIF-en er klar', { timeout: 20e3 });
   const [gif] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Last ned GIF' }).click()]);
-  expect(gif.suggestedFilename()).toBe('kunnskap-prove-tegning.gif');
+  expect(gif.suggestedFilename()).toBe('kunnskap-prove-tegning-flat.gif');
 });
 
 test('utkast er merket for eieren, og øvelsen og kildene har egne sider', async ({ page }) => {

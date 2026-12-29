@@ -7,9 +7,11 @@ export const ITEMS = [
     kind: 'fig', id: 'prove-tegning', published: true, body: {
       title: 'Prøvetegning', alt: 'En boks og en sirkel.', viewBox: '0 0 200 100',
       base: [['rect', { x: 0, y: 80, width: 200, height: 20, class: 'k-ground' }]],
+      scenes: [{ id: 'flat', label: 'Flatt' }, { id: 'bakke', label: 'Bakke', base: [['path', { d: 'M0 80 L200 40 L200 100 L0 100 Z', class: 'k-ground' }]] }],
       layers: [
         { id: 'boks', label: 'Boksen', text: 'Først kommer boksen.', els: [['rect', { x: 10, y: 10, width: 40, height: 40, class: 'k-heat' }]] },
         { id: 'sirkel', label: 'Sirkelen', text: 'Så kommer sirkelen.', els: [['circle', { cx: 120, cy: 40, r: 20, class: 'k-cloud' }], ['text', { x: 120, y: 75, 'text-anchor': 'middle' }, 'Sirkel']] },
+        { id: 'trekant', scene: 'bakke', label: 'Trekanten', text: 'Bare i bakken.', hide: ['boks'], els: [['polygon', { points: '10,10 50,10 30,40', class: 'k-warm' }]] },
       ],
     },
   },

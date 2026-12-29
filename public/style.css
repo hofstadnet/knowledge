@@ -224,6 +224,11 @@ figure { margin: 0; }
 .k-sun { fill: url(#k-g-sun); filter: drop-shadow(0 0 10px var(--k-sun)); }
 .k-bubble { filter: drop-shadow(0 0 6px var(--k-warm)); }
 .k-particle { fill: var(--k-wind); opacity: .9; }
+.k-particle-up { fill: var(--k-heat); }
+.k-thermal { fill: url(#k-g-thermal); filter: url(#k-f-blur); }
+.k-s-th-low { stop-color: var(--k-heat); stop-opacity: .55; } .k-s-th-mid { stop-color: var(--k-warm); stop-opacity: .32; }
+.k-s-th-top { stop-color: var(--k-cool); stop-opacity: .22; }
+.k-stream.k-up { stroke: var(--k-heat); stroke-opacity: .55; stroke-width: 1.6; }
 
 @media (prefers-reduced-motion: no-preference) {
   .fig-layer.is-on .k-cloud { transform-box: fill-box; transform-origin: 50% 100%; animation: k-grow 1.4s cubic-bezier(.2, .8, .2, 1) both; }
@@ -280,3 +285,9 @@ body.kn-big .k-label { font-size: 15px; }
 .fig-share-status { flex-basis: 100%; margin: 0; font-size: .9rem; }
 .fig-share-status:empty { display: none; }
 body.kn-big .fig-share { display: none; }
+
+/* Scenarioene i en tegning (flatmark, fjell …) */
+.fig-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.fig-scenes { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-3); gap: 2px; }
+.fig-scene { min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: 600 13.5px/1 var(--body); cursor: pointer; }
+.fig-scene[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
