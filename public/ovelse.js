@@ -5,6 +5,11 @@
 // Kunnskap lagrer ingen værdata. Uten tilgang til Været (eller Termikk i Været) sier siden det, og spørsmålene står igjen.
 //
 // Adressen husker valget: #/ovelse/<id>?stasjon=<id>&dato=2026-07-14, så instruktøren kan forberede dagen.
+//
+// Eksempeldagene (day i databasen) er dager eieren har valgt ut, med sporene fra dagen. De står først, og vises med
+// #/ovelse/<id>?dag=<dag>. Sporene vises på kart og som høyde over tid (public/dag.js) når fasiten vises.
+
+import { dayCharts } from './dag.js';
 
 const TZ = 'Europe/Oslo';
 const WX = () => new URL('../vaeret/', document.baseURI).href;
@@ -74,8 +79,23 @@ async function wxGet(get, path) {
 
 export async function exercise(box, id, { get, el, link, q }) {
   const ex = await get(`api/v1/exercises/${encodeURIComponent(id)}`);
+  const days = ex.days || [];
+  const dayId = q.get('dag');
+  if (dayId && days.some((d) => d.id === dayId)) return dayView(box, ex, dayId, { get, el, link });
   const head = [el('p', 'kn-crumb', null, link('Kunnskap', '#/'), ' › ', ex.title), el('h1', 'page-title', ex.title)];
   if (ex.about) head.push(el('p', 'quiet', ex.about));
+  if (days.length) {
+    const grid = el('div', 'kn-days');
+    for (const d of days) {
+      const nice = new Date(`${d.date}T12:00:00Z`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
+      const a = link(null, `#/ovelse/${id}?dag=${d.id}`, 'kn-day-card');
+      a.append(...[el('strong', null, d.title), el('span', 'quiet', `${d.place} · ${nice}`),
+        el('span', 'kn-day-stats', `${d.pilots} spor · lengst ${String(d.km).replace('.', ',')} km fra start`),
+        d.about ? el('span', null, d.about) : null, d.published ? null : el('span', 'kn-draft', 'Utkast')].filter(Boolean));
+      grid.append(a);
+    }
+    head.push(el('h2', null, 'Eksempeldager'), el('p', 'quiet', 'Dager som er valgt ut og analysert på forhånd, med sporene fra dagen. Velg en, se på varselet sammen, og vis så hvordan det gikk.'), grid);
+  }
   const pick = el('form', 'kn-pick');
   const stIn = el('input');
   stIn.id = 'kn-station'; stIn.setAttribute('list', 'kn-stations'); stIn.placeholder = 'Skriv navnet på stasjonen'; stIn.autocomplete = 'off';
@@ -91,7 +111,11 @@ export async function exercise(box, id, { get, el, link, q }) {
   const status = el('p', 'quiet kn-status');
   status.setAttribute('aria-live', 'polite');
   const stage = el('div', 'kn-stage');
-  box.replaceChildren(...head, pick, status, stage);
+  if (days.length) {
+    const more = el('details', 'kn-more', null, el('summary', null, 'Velg en annen dag og stasjon selv'), pick, status, stage);
+    if (q.get('stasjon')) more.open = true;
+    box.replaceChildren(...head, more);
+  } else box.replaceChildren(...head, pick, status, stage);
 
   let stations = [];
   try {
@@ -124,27 +148,46 @@ function questions(el, title, list) {
   return s;
 }
 
-async function run(stage, status, st, date, ex, { get, el }) {
+/** En eksempeldag: varselet og målingene fra Været for stasjonen, så sporene og fasiten fra databasen. */
+async function dayView(box, ex, dayId, { get, el, link }) {
+  const day = await get(`api/v1/days/${encodeURIComponent(dayId)}`);
+  const nice = new Date(`${day.date}T12:00:00Z`).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const head = [el('p', 'kn-crumb', null, link('Kunnskap', '#/'), ' › ', link(ex.title, `#/ovelse/${ex.id}`), ' › ', day.title),
+    el('h1', 'page-title', day.title), el('p', 'quiet', `${day.place}, ${nice}`)];
+  if (day.about) head.push(el('p', null, day.about));
+  if (day.summary.length) head.push(el('ul', 'kn-facts', null, ...day.summary.map((x) => el('li', null, x))));
+  const status = el('p', 'quiet kn-status');
+  status.setAttribute('aria-live', 'polite');
+  const stage = el('div', 'kn-stage');
+  box.replaceChildren(...head, status, stage);
+  const q = { before: day.before.length ? day.before : ex.before, after: day.after.length ? day.after : ex.after };
+  await run(stage, status, { id: day.station, name: day.place, elevation_m: day.elev }, day.date, q, { get, el }, day);
+}
+
+async function run(stage, status, st, date, ex, { get, el }, day = null) {
   stage.replaceChildren();
-  status.textContent = 'Henter varselet …';
-  let snd;
-  try {
-    snd = await wxGet(get, `api/v1/stations/${encodeURIComponent(st.id)}/thermal?date=${date}`);
-  } catch (e) {
-    status.textContent = e?.status === 403 ? 'Varselet med termikk krever nivået Premium i Været.' : e?.status === 404 ? 'Det finnes ikke noe varsel for denne stasjonen. Velg en annen, gjerne en fjellstasjon.' : 'Fikk ikke hentet varselet nå.';
-    return;
-  }
-  const fc = (snd.hours || []).map((h) => ({ ...h, ...local(h.valid) })).filter((h) => h.date === date && h.hour >= HOURS[0] && h.hour <= HOURS[1]);
-  if (!fc.length) { status.textContent = 'Varselet for denne dagen mangler. Prøv en annen dag.'; return; }
-  status.textContent = '';
   const nice = new Date(`${date}T12:00:00Z`).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const elev = st.elevation_m ?? snd.elevation_m ?? null;
+  let fc = [], snd = null, why = '';
+  if (st.id) {
+    status.textContent = 'Henter varselet …';
+    try {
+      snd = await wxGet(get, `api/v1/stations/${encodeURIComponent(st.id)}/thermal?date=${date}`);
+      fc = (snd.hours || []).map((h) => ({ ...h, ...local(h.valid) })).filter((h) => h.date === date && h.hour >= HOURS[0] && h.hour <= HOURS[1]);
+      if (!fc.length) why = 'Varselet for denne dagen mangler.';
+    } catch (e) {
+      why = e?.status === 403 ? 'Varselet med termikk krever nivået Premium i Været.' : e?.status === 404 ? 'Det finnes ikke noe varsel for denne stasjonen. Velg en annen, gjerne en fjellstasjon.' : 'Fikk ikke hentet varselet nå.';
+    }
+  }
+  // Uten varsel er en egen dag ferdig her. En eksempeldag går videre til sporene og fasiten.
+  if (!fc.length && !day) { status.textContent = why || 'Varselet for denne dagen mangler. Prøv en annen dag.'; return; }
+  status.textContent = '';
+  const elev = st.elevation_m ?? snd?.elevation_m ?? null;
   const step1 = el('section', 'kn-step', null,
     el('h2', null, `1. Varselet for ${nice}`),
-    el('p', 'quiet', `${st.name}${elev != null ? `, ${n0(elev)} moh.` : ''}. Modellens varsel for dagen, med termikk regnet ut fra temperaturen i høyden. Vind er snittet i laget med termikk.`),
-    table(el, ['Kl.', 'Vind', 'Termikktopp', 'Skybase', 'Sky', 'W*', 'CAPE'], fc.map((h) => [
+    el('p', 'quiet', `${st.name}${elev != null ? `, ${n0(elev)} moh.` : '.'} Modellens varsel for dagen, med termikk regnet ut fra temperaturen i høyden. Vind er snittet i laget med termikk.`),
+    fc.length ? table(el, ['Kl.', 'Vind', 'Termikktopp', 'Skybase', 'Sky', 'W*', 'CAPE'], fc.map((h) => [
       String(h.hour).padStart(2, '0'), `${n1(h.wind_ms)} m/s ${dirName(h.dir_deg)}`, `${n0(h.top_m)} moh.`, h.base_m != null ? `${n0(h.base_m)} moh.` : '–',
-      h.cu ? 'Cumulus' : 'Blått', `${n1(h.wstar_ms)} m/s`, n0(h.cape_jkg)])),
+      h.cu ? 'Cumulus' : 'Blått', `${n1(h.wstar_ms)} m/s`, n0(h.cape_jkg)])) : el('p', 'kn-note', `${why} Diskuter dagen ut fra det som står over.`),
     questions(el, 'Diskuter før dere går videre', ex.before));
   const reveal = el('button', 'hn-btn primary kn-reveal', 'Vis hvordan det ble');
   reveal.type = 'button';
@@ -155,10 +198,10 @@ async function run(stage, status, st, date, ex, { get, el }) {
     // Hele døgnet i norsk tid, litt romslig: timene filtreres på datoen etterpå
     const from = Math.floor(Date.parse(`${date}T00:00:00Z`) / 1000) - 3 * 3600, to = from + 30 * 3600;
     let obs = [];
-    try { obs = await wxGet(get, `api/v1/stations/${encodeURIComponent(st.id)}/hours?from=${from}&to=${to}`); } catch { /* sies under */ }
+    if (st.id) try { obs = await wxGet(get, `api/v1/stations/${encodeURIComponent(st.id)}/hours?from=${from}&to=${to}`); } catch { /* sies under */ }
     const rows = (Array.isArray(obs) ? obs : []).map((h) => ({ ...h, ...local(h.time) })).filter((h) => h.date === date && h.hour >= HOURS[0] && h.hour <= HOURS[1]);
     reveal.remove();
-    const step2 = el('section', 'kn-step', null, el('h2', null, '2. Slik ble det ved stasjonen'));
+    const step2 = el('section', 'kn-step', null, el('h2', null, day ? '2. Slik ble det' : '2. Slik ble det ved stasjonen'));
     if (!rows.length) {
       step2.append(el('p', 'quiet', 'Stasjonen har ingen målinger den dagen. Diskuter likevel hva dere ville sett etter.'));
     } else {
@@ -169,6 +212,10 @@ async function run(stage, status, st, date, ex, { get, el }) {
         el('p', 'quiet', 'Skybasen er regnet fra temperatur og duggpunkt ved stasjonen (125 m per grad). Den er et anslag, ikke en måling av skyene.'));
       const facts = compare(fc, rows, elev);
       if (facts.length) { const ul = el('ul', 'kn-facts'); for (const f of facts) ul.append(el('li', null, f)); step2.append(ul); }
+    }
+    if (day) {
+      step2.append(el('h3', null, 'Sporene fra dagen'), dayCharts(el, day, fc));
+      if (day.story.length) step2.append(el('h3', null, 'Slik gikk det'), ...day.story.map((x) => el('p', null, x)));
     }
     step2.append(questions(el, 'Diskuter etterpå', ex.after));
     stage.append(step2);

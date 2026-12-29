@@ -1,4 +1,14 @@
 // Oppdiktet prøveinnhold til testene og den lokale siden. Det ekte kursinnholdet står bare i databasen (beslutning 0001).
+
+/** Et oppdiktet spor: opp i termikk ved start, så glid nordøstover. Ingen ekte piloter eller turer. */
+function prove(n, len) {
+  const pts = [];
+  for (let i = 0; i <= 60; i++) {
+    const f = i / 60;
+    pts.push([60 + f * len + Math.sin(i) * 0.002, 10 + f * len * 2 + Math.cos(i) * 0.004, Math.round(500 + 900 * Math.sin(Math.PI * f)), 36000 + n * 300 + i * 120]);
+  }
+  return { label: `Pilot ${n}`, me: n === 1, pts };
+}
 export const ITEMS = [
   { kind: 'subject', id: 'prove-fag', sort: 1, published: true, body: { title: 'Prøvefag', about: 'Et fag til testene.' } },
   { kind: 'subject', id: 'neste-fag', sort: 2, published: true, body: { title: 'Neste fag', about: 'Et planlagt fag.', icon: 'vinge', soon: true } },
@@ -25,5 +35,10 @@ export const ITEMS = [
   { kind: 'lesson', id: 'prove-b', parent: 'prove-niva-2', sort: 1, published: true, body: { title: 'Leksjon B', text: ['Om skyer.'] } },
   { kind: 'lesson', id: 'prove-utkast', parent: 'prove-niva-2', sort: 2, published: false, body: { title: 'Utkast', text: ['Ikke ferdig.'] } },
   { kind: 'exercise', id: 'prove-dag', parent: 'prove-fag', published: true, body: { title: 'Prøvedag', about: 'Øv på en dag.', before: ['Hva tror du?'], after: ['Stemte det?'] } },
+  { kind: 'day', id: 'prove-eksempeldag', parent: 'prove-dag', sort: 1, published: true, body: {
+    title: 'Prøvetur langs dalen', date: '2025-06-15', place: 'Prøvestart', lat: 60, lon: 10, elev: 500, station: 'prove-stasjon',
+    about: 'En oppdiktet dag.', summary: ['Oppdiktet sammendrag.'], story: ['Pilotene fløy langs dalen.'],
+    tracks: [prove(1, 0.2), prove(2, 0.1)],
+  } },
   { kind: 'page', id: 'prove-kilder', published: true, body: { title: 'Kilder', text: ['Prøvekilder.'], links: [{ label: 'Eksempel', url: 'https://example.invalid/kilde' }] } },
 ];

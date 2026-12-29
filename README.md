@@ -19,7 +19,9 @@ Repoet har bare motoren. Tekst, spørsmål, tegninger, øvelser og kilder står 
   Sikkerhetskopi hver natt til R2 `knowledge-backup`, 35 dager (`src/backup.js`), gjenoppretting med
   `scripts/restore.mjs`.
 - Øvelsene henter varsel og målinger fra Været i nettleseren (`../vaeret/api/v1/…`) med personens egen innlogging.
-  Kunnskap kopierer ingen værdata.
+  Kunnskap kopierer ingen værdata. Eksempeldagene er dager eieren har valgt ut, med sporene fra dagen på kart og som
+  høyde over tid (`public/dag.js`, [beslutning 0002](docs/decisions/0002-eksempeldager-med-spor.md)). Andre piloter
+  vises bare som «Pilot 2» osv.
 - Tegningene er SVG fra databasen, laget med `createElementNS` fra en liste med lovlige tagger og attributter
   (`src/schema.js`, `public/fig.js`). De kan kopieres eller lastes ned som bilde og GIF med tittel og forklaring
   (`public/snap.js`). Finishen er felles og kommer fra motoren: fargeforløp i himmel og bakke, skygge og glød, lag som

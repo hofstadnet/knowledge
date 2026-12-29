@@ -322,7 +322,7 @@ body.kn-big { overflow: hidden; }
 body.kn-big header, body.kn-big [data-hn-nav], body.kn-big .hn-side, body.kn-big .hn-tabbar, body.kn-big .kn-crumb, body.kn-big .app-foot { display: none !important; }
 body.kn-big main { max-width: none; margin: 0; padding: 0; }
 .kn-deck { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--bg); color: var(--ink); }
-.kn-stage { min-height: 0; padding: 3.5vh 4vw 2vh; display: grid; }
+.kn-deck-stage { min-height: 0; padding: 3.5vh 4vw 2vh; display: grid; }
 .kn-slide { min-height: 0; display: grid; animation: kn-in .35s ease-out; }
 @keyframes kn-in { from { opacity: 0; transform: translateY(1.2vh); } }
 @media (prefers-reduced-motion: reduce) { .kn-slide { animation: none; } }
@@ -391,3 +391,45 @@ body.kn-big .fig-share { display: none; }
 .fig-scenes { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-3); gap: 2px; }
 .fig-scene { min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: 600 13.5px/1 var(--body); cursor: pointer; }
 .fig-scene[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+
+/* Eksempeldagene (public/ovelse.js, public/dag.js): kort å velge fra, kart og høydekurve med sporene */
+.kn-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 24px; }
+.kn-day-card { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+.kn-day-card:hover, .kn-day-card:focus-visible { border-color: var(--primary); }
+.kn-day-card strong { font-size: 1.05rem; }
+.kn-day-stats { font-variant-numeric: tabular-nums; color: var(--soft); font-size: .92rem; }
+.kn-more { margin: 8px 0 16px; }
+.kn-more > summary { cursor: pointer; color: var(--link); font-weight: 600; margin-bottom: 10px; }
+.kn-note { padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); }
+.kn-day-charts { display: grid; gap: 12px; margin: 10px 0 18px; }
+.kn-chart { margin: 0; }
+.kn-chart svg { display: block; width: 100%; height: auto; border-radius: var(--r); }
+.kn-chart figcaption { margin-top: 4px; font-size: .9rem; }
+.kn-map-bg { fill: var(--surface-2); }
+.kn-grid { stroke: var(--rule); stroke-width: 1; }
+.kn-axis, .kn-map-label { fill: var(--soft); font: 13px var(--body); }
+.kn-map-time { fill: var(--ink); font: 700 20px var(--body); }
+.kn-scale { stroke: var(--ink); stroke-width: 3; }
+.kn-north { fill: var(--ink); }
+.kn-start { fill: var(--primary); stroke: var(--bg); stroke-width: 2; }
+.kn-trk { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
+.kn-trk.is-me { stroke-width: 3.5; opacity: 1; }
+.kn-land, .kn-dot { stroke: var(--bg); stroke-width: 2; }
+.kn-dot.is-off { display: none; }
+.kn-trk-1 { --c: #C8F238; } .kn-trk-2 { --c: #4FC3F7; } .kn-trk-3 { --c: #FF8A65; } .kn-trk-4 { --c: #BA68C8; }
+.kn-trk-5 { --c: #FFD54F; } .kn-trk-6 { --c: #4DB6AC; } .kn-trk-7 { --c: #F06292; } .kn-trk-8 { --c: #A1887F; }
+:root:not([data-theme="dark"]) .kn-trk-1 { --c: #5E8C00; } :root:not([data-theme="dark"]) .kn-trk-5 { --c: #C79A00; }
+.kn-trk { stroke: var(--c); } .kn-land, .kn-dot { fill: var(--c); }
+.kn-fc-top { fill: none; stroke: #FF8A65; stroke-width: 2; stroke-dasharray: 7 5; }
+.kn-fc-base { fill: none; stroke: #4FC3F7; stroke-width: 2; stroke-dasharray: 3 4; }
+.kn-fc-top-label { fill: #FF8A65; } .kn-fc-base-label { fill: #4FC3F7; }
+.kn-cursor { stroke: var(--ink); stroke-width: 1.5; opacity: .7; }
+.kn-timebar { display: flex; gap: 12px; align-items: center; }
+.kn-time { flex: 1; accent-color: var(--primary); }
+.kn-legend { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 16px; }
+.kn-legend li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.kn-swatch { width: 24px; height: 8px; }
+.kn-now { font-variant-numeric: tabular-nums; font-weight: 600; }
+.kn-chart .kn-map { max-height: 62vh; margin: 0 auto; }
+/* Glidebryteren følger med når man ruller mellom kartet og høydekurven */
+.kn-timebar { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); }

@@ -68,3 +68,26 @@ export async function search(db, q, { owner = false } = {}) {
   scored.sort((a, b) => b.score - a.score || a.l.sort - b.l.sort);
   return scored.slice(0, 8).map(({ l }) => ({ kind: 'leksjon', label: l.title, sub: lv.get(l.parent) ? `Leksjon · ${lv.get(l.parent)}` : 'Leksjon', href: `#/leksjon/${l.id}` }));
 }
+
+/** En øvelse med eksempeldagene (bare tittel, dato og sted). */
+export async function exerciseWithDays(db, id, { owner = false } = {}) {
+  const x = await get(db, 'exercise', id, { owner });
+  if (!x) return null;
+  const days = await list(db, 'day', { owner, parent: id });
+  return { ...x, days: days.map((d) => ({ id: d.id, title: d.title, date: d.date, place: d.place, about: d.about, published: d.published, pilots: d.tracks.length, km: longest(d.tracks) })) };
+}
+
+/** Lengste avstand fra start i luftlinje blant sporene, i km med én desimal. */
+export function longest(tracks) {
+  let best = 0;
+  for (const t of tracks) {
+    const [la0, lo0] = t.pts[0];
+    for (const [la, lo] of t.pts) best = Math.max(best, km(la0, lo0, la, lo));
+  }
+  return Math.round(best * 10) / 10;
+}
+const km = (a, b, c, d) => {
+  const r = Math.PI / 180, x = (d - b) * r * Math.cos(((a + c) / 2) * r), y = (c - a) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
+};
+

@@ -28,7 +28,9 @@ Repoet har motoren. Innholdet står bare i databasen.
   lenker, bilder, skript eller hendelser.
 - Ingen hemmeligheter, tokens, e-postadresser eller private opplysninger i repoet. Repoet er offentlig.
 - Øvelsene henter værdata fra Været med brukerens innlogging. Kunnskap lagrer ingen værdata og ingenting om
-  brukerne. Tall fra Flylogg vises bare for eieren til eieren sier noe annet.
+  brukerne. Tall fra Flylogg vises bare for eieren til eieren sier noe annet. Eksempeldagene har spor eieren har
+  valgt ut: andre piloter bare som «Pilot 2» osv., aldri navn, og sporene står bare i databasen
+  ([beslutning 0002](docs/decisions/0002-eksempeldager-med-spor.md)).
 - Siden har streng CSP og Trusted Types (`public/_headers`): ingen innebygd kode, ingen style-attributter og ingen
   HTML fra tekst. Bygg elementer med `textContent` og `createElementNS`.
 - Bevegelse i tegningene er CSS og stopper med `prefers-reduced-motion`.

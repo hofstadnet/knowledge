@@ -106,3 +106,23 @@ test('storskjerm viser leksjonen som lysbilder uten å rulle, og blar med piltas
     await expect(page.getByRole('heading', { name: 'Leksjon B' })).toBeVisible();
   }
 });
+
+test('eksempeldagen viser varselet, så sporene på kart og som høyde over tid', async ({ page }) => {
+  // Været er oppdiktet: termikk og målinger for prøvestasjonen
+  await page.route('**/vaeret/api/v1/stations/prove-stasjon/thermal*', (r) => r.fulfill({ json: { elevation_m: 500, hours: [10, 11, 12, 13, 14].map((h) => ({ valid: `2025-06-15T${String(h - 2).padStart(2, '0')}:00:00Z`, wind_ms: 3, dir_deg: 200, top_m: 1500, base_m: 1700, cu: true, wstar_ms: 1.8, cape_jkg: 50 })) } }));
+  await page.route('**/vaeret/api/v1/stations/prove-stasjon/hours*', (r) => r.fulfill({ json: [] }));
+  await page.goto('/#/ovelse/prove-dag');
+  await expect(page.getByRole('heading', { name: 'Eksempeldager' })).toBeVisible();
+  await page.getByRole('link', { name: /Prøvetur langs dalen/ }).click();
+  await expect(page.getByRole('heading', { name: 'Prøvetur langs dalen' })).toBeVisible();
+  await expect(page.locator('.kn-table')).toContainText('1500 moh.');
+  await page.getByRole('button', { name: 'Vis hvordan det ble' }).click();
+  await expect(page.locator('.kn-map .kn-trk')).toHaveCount(2);
+  await expect(page.locator('.kn-baro .kn-fc-top')).toHaveCount(1);
+  await expect(page.locator('.kn-legend')).toContainText('Pilot 2');
+  const slider = page.locator('.kn-time');
+  const max = Number(await slider.getAttribute('max')), min = Number(await slider.getAttribute('min'));
+  await slider.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, String(Math.round((min + max) / 2)));
+  await expect(page.locator('.kn-now').first()).toContainText('moh.');
+  await expect(page.getByText('Pilotene fløy langs dalen.')).toBeVisible();
+});
