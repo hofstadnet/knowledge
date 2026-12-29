@@ -40,5 +40,9 @@ export const ITEMS = [
     about: 'En oppdiktet dag.', summary: ['Oppdiktet sammendrag.'], story: ['Pilotene fløy langs dalen.'],
     tracks: [prove(1, 0.2), prove(2, 0.1)],
   } },
+  { kind: 'day', id: 'prove-gammel-dag', parent: 'prove-dag', sort: 2, published: true, body: {
+    title: 'Gammel prøvedag', date: '2019-06-15', place: 'Prøvestart', lat: 60, lon: 10, elev: 500, station: null,
+    about: 'En oppdiktet dag uten varsel.', summary: [], story: ['Bare sporene.'], tracks: [prove(1, 0.2)],
+  } },
   { kind: 'page', id: 'prove-kilder', published: true, body: { title: 'Kilder', text: ['Prøvekilder.'], links: [{ label: 'Eksempel', url: 'https://example.invalid/kilde' }] } },
 ];

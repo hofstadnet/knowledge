@@ -168,6 +168,8 @@ async function run(stage, status, st, date, ex, { get, el }, day = null) {
   stage.replaceChildren();
   const nice = new Date(`${date}T12:00:00Z`).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   let fc = [], snd = null, why = '';
+  // Eldre eksempeldager har ingen stasjon: varsel og målinger er ikke lagret så langt tilbake, så dagen er med for sporene
+  if (!st.id && day) why = 'Det finnes ikke lagret varsel eller målinger fra denne dagen.';
   if (st.id) {
     status.textContent = 'Henter varselet …';
     try {
@@ -203,7 +205,7 @@ async function run(stage, status, st, date, ex, { get, el }, day = null) {
     reveal.remove();
     const step2 = el('section', 'kn-step', null, el('h2', null, day ? '2. Slik ble det' : '2. Slik ble det ved stasjonen'));
     if (!rows.length) {
-      step2.append(el('p', 'quiet', 'Stasjonen har ingen målinger den dagen. Diskuter likevel hva dere ville sett etter.'));
+      if (st.id) step2.append(el('p', 'quiet', 'Stasjonen har ingen målinger den dagen. Diskuter likevel hva dere ville sett etter.'));
     } else {
       step2.append(
         table(el, ['Kl.', 'Vind', 'Kast', 'Retning', 'Temp.', 'Duggpunkt', 'Skybase (anslag)'], rows.map((h) => [

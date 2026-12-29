@@ -142,3 +142,15 @@ test('eksempeldagen viser varselet, så sporene på kart og som høyde over tid'
   await expect(page.locator('.kn-now').first()).toContainText('moh.');
   await expect(page.getByText('Pilotene fløy langs dalen.')).toBeVisible();
 });
+
+test('en eldre eksempeldag uten stasjon sier at varselet mangler, og viser sporene', async ({ page }) => {
+  let wx = 0;
+  await page.route('**/vaeret/api/v1/stations/**', (r) => { wx++; return r.fulfill({ status: 404, json: {} }); });
+  await page.goto('/#/ovelse/prove-dag?dag=prove-gammel-dag');
+  await expect(page.getByText('Det finnes ikke lagret varsel eller målinger fra denne dagen.')).toBeVisible();
+  await page.getByRole('button', { name: 'Vis hvordan det ble' }).click();
+  await expect(page.locator('.kn-map .kn-trk')).toHaveCount(1);
+  await expect(page.getByText('Stasjonen har ingen målinger')).toHaveCount(0);
+  await expect(page.getByText('Bare sporene.')).toBeVisible();
+  expect(wx).toBe(0);
+});
