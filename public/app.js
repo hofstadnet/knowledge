@@ -44,6 +44,8 @@ function errorNote(e) {
 }
 
 const draft = (x) => (x.published ? null : el('span', 'kn-draft', 'Utkast'));
+// Bare eieren får review fra API-et: leksjoner en instruktør bør lese gjennom
+const review = (x) => (x.review ? el('span', 'kn-draft kn-review', 'Til instruktøren') : null);
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const lessonsOf = (s) => s.levels.flatMap((l) => l.lessons);
@@ -121,10 +123,11 @@ function subject(id, levelId, vis) {
       if (t.about) card.append(el('p', 'quiet', t.about));
       const rows = el('div', 'kn-topic-rows');
       s.levels.forEach((lv, i) => {
+        if ((t.skip || []).includes(lv.id)) return;
         const ls = lv.lessons.filter((x) => x.topic === t.id);
         const row = el('div', ls.length ? 'kn-topic-row' : 'kn-topic-row is-empty', null, el('span', 'kn-topic-level', null, nivaMerke(i, s.levels.length), el('span', null, lv.title)));
         const what = el('span', 'kn-topic-lessons');
-        if (ls.length) ls.forEach((x) => what.append(el('span', null, null, link(x.title, `#/leksjon/${x.id}`), draft(x))));
+        if (ls.length) ls.forEach((x) => what.append(el('span', null, null, link(x.title, `#/leksjon/${x.id}`), draft(x), review(x))));
         else what.append(el('span', 'quiet', 'Ingen leksjon på dette nivået'));
         row.append(what);
         rows.append(row);
@@ -154,7 +157,7 @@ function subject(id, levelId, vis) {
   if (level) {
     if (level.about) kids.push(el('p', 'kn-level-about', level.about));
     const ol = el('ol', 'kn-lessons');
-    level.lessons.forEach((x) => ol.append(el('li', null, null, link(x.title, `#/leksjon/${x.id}`), draft(x), x.ref ? el('span', 'kn-ref', x.ref) : null, x.fig ? el('span', 'kn-tag', 'Tegning') : null, x.topic ? el('span', 'kn-tag kn-tag-topic', topics.find((t) => t.id === x.topic)?.label || '') : null)));
+    level.lessons.forEach((x) => ol.append(el('li', null, null, link(x.title, `#/leksjon/${x.id}`), draft(x), review(x), x.ref ? el('span', 'kn-ref', x.ref) : null, x.fig ? el('span', 'kn-tag', 'Tegning') : null, x.topic ? el('span', 'kn-tag kn-tag-topic', topics.find((t) => t.id === x.topic)?.label || '') : null)));
     kids.push(ol);
   }
   for (const e of s.exercises) kids.push(el('section', 'kn-exercise-card', null, el('h2', null, null, link(e.title, `#/ovelse/${e.id}`), draft(e)), el('p', 'quiet', 'Varselet for en dag som har vært, så det som ble målt. For gruppa på storskjerm.')));
@@ -177,7 +180,7 @@ async function lessonView(id) {
   const big = el('button', 'hn-btn kn-big-btn', document.body.classList.contains('kn-big') ? 'Lukk storskjerm' : 'Storskjerm');
   big.type = 'button';
   big.addEventListener('click', toggleBig);
-  kids.push(el('div', 'kn-lesson-head', null, el('h1', 'page-title', l.title), draft(l), big));
+  kids.push(el('div', 'kn-lesson-head', null, el('h1', 'page-title', l.title), draft(l), review(l), big));
   if (l.ref) kids.push(el('p', 'kn-ref', `Pensum: ${l.ref}`));
   // Samme tema på de andre nivåene: gå opp eller ned i dybde
   if (l.topic && l.topic.levels.some((lv) => lv.lessons.length && lv.id !== l.level?.id)) {

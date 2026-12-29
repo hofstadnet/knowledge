@@ -3,10 +3,11 @@
 //
 // - subject (fag): { title, about, icon?, soon?, topics[{ id, label, about? }] }. icon: navnet på et ikon i
 //   public/ikoner.js. soon: vises som «Kommer» på forsiden, uten lenke, for fag som er planlagt. topics: temaene som går
-//   på tvers av nivåene (termikk, vind …), i rekkefølge.
+//   på tvers av nivåene (termikk, vind …), i rekkefølge. skip: nivåene (id) der temaet ikke passer, og som ikke vises.
 // - level (nivå, forelder er faget): { title, about }
 // - lesson (leksjon, forelder er nivået): { title, ref?, text[], points[], fig?, topic?, try[{ label, href }], quiz[{ q, a }] }
-//   topic: et tema fra faget, så leksjonene om samme tema på ulike nivåer henger sammen.
+//   topic: et tema fra faget, så leksjonene om samme tema på ulike nivåer henger sammen. review: en instruktør bør lese
+//   den gjennom (vises bare for eieren).
 //   ref: hvilket krav i pensumet den dekker. href er relativ til den samlede siden (../vaeret/termikk) eller en annen
 //   leksjon (#/leksjon/<id>), aldri en full adresse.
 // - fig (tegning): { title, alt, viewBox, base[el], layers[{ id, label, text, hide?[id], els[el] }] }. hide: lag som
@@ -95,7 +96,8 @@ const CHECK = {
         const id = String(t?.id ?? '');
         if (!TOPIC.test(id) || seen.has(id)) throw new RangeError('topics.id: unik id');
         seen.add(id);
-        return { id, label: str(t.label, 60, 'topics.label'), about: opt(t.about, 300, 'topics.about') };
+        const skip = arr(t.skip, 10, 'topics.skip', (x) => (TOPIC.test(String(x)) ? String(x) : (() => { throw new RangeError('topics.skip: id'); })()));
+        return { id, label: str(t.label, 60, 'topics.label'), about: opt(t.about, 300, 'topics.about'), skip };
       }),
     };
   },
@@ -106,6 +108,7 @@ const CHECK = {
     text: arr(b.text, 30, 'text', (s) => str(s, 2000, 'text')),
     points: arr(b.points, 20, 'points', (s) => str(s, 400, 'points')),
     fig: b.fig == null ? null : (/^[a-z0-9][a-z0-9-]{0,59}$/.test(b.fig) ? b.fig : (() => { throw new RangeError('fig: id'); })()),
+    review: b.review === true,
     topic: b.topic == null || b.topic === '' ? null : (TOPIC.test(String(b.topic)) ? String(b.topic) : (() => { throw new RangeError('topic: id'); })()),
     try: arr(b.try, 8, 'try', (t) => ({ label: str(t?.label, 80, 'try.label'), href: relHref(t?.href) })),
     quiz: arr(b.quiz, 20, 'quiz', (q) => ({ q: str(q?.q, 600, 'quiz.q'), a: str(q?.a, 1500, 'quiz.a') })),
