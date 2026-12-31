@@ -30,3 +30,7 @@ Typene og feltene står i `src/schema.js`. Eksempel med oppdiktet innhold: `test
 
 Innhold › Importer fra fil tar samme form som eksporten (`{ items: { lesson: [...], ... } }`) eller en liste
 `{ items: [{ kind, id, parent, sort, published, body }] }`. Uendret innhold gir ingen ny versjon.
+
+Det som ikke er publisert, ser bare eieren. En leksjon er synlig for andre bare når den selv, nivået og faget er
+publisert. Samme regel (`lessonVisible` i `src/api.js`) gjelder treet, leksjonen og søket, så et søketreff alltid kan
+åpnes.

@@ -3,6 +3,20 @@
 
 import { list, get } from './store.js';
 
+/**
+ * Den ene regelen for om en leksjon er synlig: leksjonen selv, nivået den står under og faget nivået står under må alle
+ * være synlige for brukeren (publisert, eller eieren). levels og subjects er det list() gir for samme bruker. Brukes av
+ * treet, leksjonen og søket, så et søketreff alltid kan åpnes.
+ */
+export function lessonVisible(l, levels, subjects) {
+  if (!l) return false;
+  if (!l.parent) return true;
+  const level = levels.get(l.parent);
+  if (!level) return false;
+  return !level.parent || subjects.has(level.parent);
+}
+const byId = (xs) => new Map(xs.map((x) => [x.id, x]));
+
 /** Fagene med nivåene, leksjonstitlene og øvelsene, i rekkefølge. Ingen tekst fra leksjonene. */
 export async function tree(db, { owner = false } = {}) {
   const [subjects, levels, lessons, exercises, pages] = await Promise.all(
@@ -25,11 +39,11 @@ export async function tree(db, { owner = false } = {}) {
 export async function lesson(db, id, { owner = false } = {}) {
   const l = await get(db, 'lesson', id, { owner });
   if (!l) return null;
-  const fig = l.fig ? await get(db, 'fig', l.fig, { owner }) : null;
   const level = l.parent ? await get(db, 'level', l.parent, { owner }) : null;
+  const subject = level?.parent ? await get(db, 'subject', level.parent, { owner }) : null;
   // En publisert leksjon under et nivå eller fag som ikke er publisert, finnes ikke for andre enn eieren
-  if (l.parent && !level) return null;
-  if (level?.parent && !(await get(db, 'subject', level.parent, { owner }))) return null;
+  if (!lessonVisible(l, byId(level ? [level] : []), byId(subject ? [subject] : []))) return null;
+  const fig = l.fig ? await get(db, 'fig', l.fig, { owner }) : null;
   // Rekkefølgen i faget: nivåene etter sort, og leksjonene etter sort i hvert nivå
   let order = [], topic = null;
   if (level?.parent) {
@@ -75,10 +89,12 @@ const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/\p{
 export async function search(db, q, { owner = false } = {}) {
   const words = norm(q).split(/\s+/).filter((w) => w.length >= 2).slice(0, 5);
   if (!words.length) return [];
-  const [lessons, levels] = await Promise.all([list(db, 'lesson', { owner }), list(db, 'level', { owner })]);
+  const [lessons, levels, subjects] = await Promise.all(['lesson', 'level', 'subject'].map((k) => list(db, k, { owner })));
+  const lvs = byId(levels), subj = byId(subjects);
   const lv = new Map(levels.map((l) => [l.id, l.title]));
   const scored = [];
   for (const l of lessons) {
+    if (!lessonVisible(l, lvs, subj)) continue;
     const title = norm(l.title), body = norm([l.ref, ...(l.text || []), ...(l.points || [])].join(' '));
     if (!words.every((w) => title.includes(w) || body.includes(w))) continue;
     scored.push({ score: words.filter((w) => title.includes(w)).length, l });
