@@ -172,3 +172,14 @@ test('Innhold: en gammel redigering av noe som er slettet, lagres bare når eier
   await page.getByRole('button', { name: 'Legg inn igjen' }).click();
   await expect(page.getByText(/Lagt inn igjen som versjon/)).toBeVisible();
 });
+
+test('når Konto ikke svarer, sier siden det og kan prøve igjen', async ({ page }) => {
+  let down = true;
+  await page.route('**/api/me', (r) => (down ? r.fulfill({ status: 503, json: { code: 'access_unavailable' } }) : r.fallback()));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Får ikke sjekket innloggingen akkurat nå' })).toBeVisible();
+  await expect(page.getByText('Kontoen svarer ikke. Prøv igjen om litt.')).toBeVisible();
+  down = false;
+  await page.getByRole('button', { name: 'Prøv igjen' }).click();
+  await expect(page.getByRole('heading', { name: 'Kunnskap' })).toBeVisible();
+});

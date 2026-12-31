@@ -39,6 +39,16 @@ function loginNote() {
 }
 function errorNote(e) {
   if (e?.status === 403) return loginNote();
+  // 503 betyr at Konto ikke svarer (src/routes.js, src/konto.js). Samme tekst som I dag, Konto og Været
+  // (docs/like-funksjoner.md i hofstadnet/account).
+  if (e?.status === 503) {
+    const again = el('button', 'hn-btn primary', 'Prøv igjen');
+    again.type = 'button';
+    again.addEventListener('click', () => route());
+    return main().replaceChildren(el('section', 'kn-empty', null,
+      el('h1', 'page-title', 'Får ikke sjekket innloggingen akkurat nå'),
+      el('p', null, 'Kontoen svarer ikke. Prøv igjen om litt.'), again));
+  }
   const msg = e?.status === 404 ? 'Fant ikke denne siden. Den kan være flyttet eller ikke publisert.' : 'Fikk ikke hentet innholdet nå. Prøv igjen om litt.';
   main().replaceChildren(el('section', 'kn-empty', null, el('p', null, msg), link('Til oversikten', '#/', 'hn-btn')));
 }
