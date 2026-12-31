@@ -71,3 +71,22 @@ test('søket finner leksjoner på titler og tekst, uten aksenter', async () => {
   assert.deepEqual(await search(db, 'ikke'), []);
   assert.equal((await search(db, 'ikke', { owner: true })).length, 1);
 });
+
+test('søket gir bare leksjoner som kan åpnes: ikke under et nivå eller fag som ikke er publisert (F21)', async () => {
+  const db = fakeD1();
+  await put(db, { kind: 'subject', id: 'fag-ute', published: true, body: { title: 'Fag ute' } });
+  await put(db, { kind: 'subject', id: 'fag-utkast', published: false, body: { title: 'Fag i utkast' } });
+  await put(db, { kind: 'level', id: 'niva-ute', parent: 'fag-ute', published: true, body: { title: 'Nivå ute' } });
+  await put(db, { kind: 'level', id: 'niva-utkast', parent: 'fag-ute', published: false, body: { title: 'Nivå i utkast' } });
+  await put(db, { kind: 'level', id: 'niva-skjult-fag', parent: 'fag-utkast', published: true, body: { title: 'Nivå i skjult fag' } });
+  const ls = { title: 'Oppdiktet glidetall', ref: 'X', text: ['oppdiktet'], points: [] };
+  for (const [id, parent] of [['ute', 'niva-ute'], ['under-utkast', 'niva-utkast'], ['under-skjult-fag', 'niva-skjult-fag']]) {
+    await put(db, { kind: 'lesson', id, parent, published: true, body: ls });
+  }
+  const hits = await search(db, 'glidetall');
+  assert.deepEqual(hits.map((h) => h.href), ['#/leksjon/ute']);
+  for (const h of hits) assert.ok(await lesson(db, h.href.split('/').pop()), 'hvert treff kan åpnes');
+  assert.equal(await lesson(db, 'under-utkast'), null);
+  assert.equal(await lesson(db, 'under-skjult-fag'), null);
+  assert.equal((await search(db, 'glidetall', { owner: true })).length, 3, 'eieren ser alt');
+});

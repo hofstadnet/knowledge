@@ -110,6 +110,19 @@ jobs:
       # OWNER_EMAIL og ACCESS_AUD legges inn i samme versjon som koden, hver gang. Verdiene sendes på stdin, aldri som
       # argument eller fil, og skrives aldri til logg. Mangler ACCESS_AUD, slipper bare ingen inn (siden står bak
       # den samlede siden).
+      # Versjonen som kjører nå, så røyktesten kan gå tilbake til den
+      - id: before
+        name: Versjonen før
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          v=$(npx wrangler deployments status --json | sed -n '/^{/,$p' | jq -r '[.versions[] | select(.percentage == 100) | .version_id][0] // empty') || v=""
+          if ! [[ "$v" =~ ^[0-9a-f-]{36}$ ]]; then v=""; echo "::warning::Fant ikke versjonen som kjører nå, så røyktesten kan ikke gå tilbake."; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Kjører nå: ${v:-ukjent}"
+
       - name: Publiser
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
@@ -120,3 +133,23 @@ jobs:
           set -o pipefail
           node -e 'const e=process.env,o={};for(const k of ["OWNER_EMAIL","ACCESS_AUD"])if(e[k])o[k]=e[k];process.stdout.write(JSON.stringify(o))' \
             | npx wrangler deploy worker-bundle/index.js --no-bundle --secrets-file /dev/stdin
+
+      # Siden svarer på den samlede siden etter publiseringen (scripts/smoke.sh): /kunnskap/ og skriptet 200, og API-et
+      # stoppet av Access. Prøver i opptil to minutter.
+      - id: smoke
+        name: Røyktest
+        run: bash scripts/smoke.sh https://app.hofstad.net
+
+      # Svarer den nye versjonen feil, går Workeren tilbake til versjonen fra før, og jobben feiler. Databasen endres ikke:
+      # skjemaet legger bare til (CREATE ... IF NOT EXISTS i src/store.js), så den forrige versjonen virker mot det.
+      - name: Tilbake ved feil
+        if: failure() && steps.smoke.outcome == 'failure' && steps.before.outputs.version != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.before.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          npx wrangler rollback "$VERSION" --message "Røyktesten feilet for ${SHA:0:7}" --yes
+          echo "::error::Røyktesten feilet. Workeren er satt tilbake til $VERSION."
+          bash scripts/smoke.sh https://app.hofstad.net

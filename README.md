@@ -57,7 +57,9 @@ Lokalt er databasen tom. Legg inn prøveinnhold eller en eksport fra Innhold med
 
 ## Publisering
 
-[ci.yml](.github/workflows/ci.yml) tester hver pull request og publiserer fra `main` i miljøet `production`.
+[ci.yml](.github/workflows/ci.yml) tester hver pull request og publiserer fra `main` i miljøet `production`. Etter
+publiseringen sjekker `scripts/smoke.sh` Kunnskap på den samlede siden (`/kunnskap/`, skriptet, og at Access stopper
+API-et). Feiler den, går Workeren tilbake til versjonen fra før, og jobben feiler.
 
 ## Sikkerhet
 
