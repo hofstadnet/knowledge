@@ -15,7 +15,8 @@ Repoet har bare motoren. Tekst, spørsmål, tegninger, øvelser og kilder står 
   service binding, og Access står foran `/kunnskap/api`.
 - Innloggingen sjekkes av Workeren selv (`src/access.js`): JWT fra Access, og tilgangen fra Konto
   (`ACCOUNT.access(email, 'kunnskap')`). Eieren (`OWNER_EMAIL`) slipper alltid inn og er den eneste som kan skrive
-  innhold. Alle andre trenger krysset for Kunnskap i Konto, så en elev kan få bare kurset.
+  innhold. Alle andre trenger krysset for Kunnskap i Konto, så en elev kan få bare kurset. Svarer ikke Konto, får API-et 503 og siden viser
+  «Får ikke sjekket innloggingen akkurat nå» med Prøv igjen, som de andre delene.
 - D1 `hofstadnet-knowledge`: `items` (det som vises nå), `versions` (alle versjonene, skrives aldri over) og
   `removed` (slettemerket med siste versjon). Noe som er slettet, legges bare inn igjen når eieren ber om det
   ([docs/innhold.md](docs/innhold.md#versjoner-konflikter-og-sletting)). Sikkerhetskopi hver natt til R2 `knowledge-backup`, 35 dager (`src/backup.js`), gjenoppretting med
