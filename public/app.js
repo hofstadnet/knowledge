@@ -275,8 +275,11 @@ async function route() {
   slides = null;
   document.body.dataset.route = path.split('/')[1] || 'oversikt';
   try {
-    if (!me) me = await get('api/me');
-    if (!tree || path === '/') tree = await get('api/v1/tree');
+    // Innloggingen og innholdstreet hentes samtidig, så en treg Konto ikke legger tiden til treet.
+    [me, tree] = await Promise.all([
+      me || get('api/me'),
+      !tree || path === '/' ? get('api/v1/tree') : tree,
+    ]);
     let m;
     if ((m = path.match(/^\/fag\/([a-z0-9-]+)$/))) subject(m[1], q.get('niva'), q.get('vis'));
     else if ((m = path.match(/^\/leksjon\/([a-z0-9-]+)$/))) await lessonView(m[1]);
