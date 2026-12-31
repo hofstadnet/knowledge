@@ -9,8 +9,8 @@ følge samme prinsipp som i de andre tjenestene: oppsett og innhold i databasen,
 
 ## Valg
 
-- Alt innhold står i D1 (`items` og `versions`). Repoet har motoren, skjemaet for hva innholdet kan være
-  (`src/schema.js`) og oppdiktet prøveinnhold til testene.
+- Alt innhold står i D1 (`items` og `versions`, med slettemerkene i `removed`). Repoet har motoren, skjemaet for hva
+  innholdet kan være (`src/schema.js`) og oppdiktet prøveinnhold til testene.
 - Hver lagring er en ny versjon som aldri skrives over. En gammel versjon hentes fram ved å lagre den på nytt.
 - Bare eieren skriver, gjennom Innhold i siden. Det som ikke er publisert, ser bare eieren.
 - Sikkerhetskopi hver natt til R2 (35 dager), og versjonene følger med. Git tar ikke vare på innholdet, så kopien er

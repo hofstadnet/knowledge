@@ -55,20 +55,28 @@ export async function editor(box, { get, el }) {
       vers.append(el('li', null, `v${v.version} · ${new Date(v.at * 1000).toLocaleString('nb-NO')}${v.published ? '' : ' · utkast'} `, b));
     }
   }
-  save.addEventListener('click', async () => {
+  // Lagrer. Er tingen slettet siden, gis en konflikt (deleted), og den legges bare inn igjen når eieren ber om det.
+  async function store(restore = false) {
     let body;
     try { body = JSON.parse(text.value); } catch { msg.textContent = 'Teksten er ikke gyldig JSON.'; return; }
     try {
-      const r = await send('PUT', `api/admin/items/${kindSel.value}/${idIn.value.trim()}`, { body, parent: parentIn.value.trim() || null, sort: Number(sortIn.value) || 0, published: pubIn.checked, base });
+      const r = await send('PUT', `api/admin/items/${kindSel.value}/${idIn.value.trim()}`, { body, parent: parentIn.value.trim() || null, sort: Number(sortIn.value) || 0, published: pubIn.checked, base, ...(restore ? { restore: true } : {}) });
       base = r.version;
-      msg.textContent = r.unchanged ? 'Ingen endring.' : `Lagret som versjon ${r.version}.`;
+      msg.textContent = r.unchanged ? 'Ingen endring.' : r.restored ? `Lagt inn igjen som versjon ${r.version}.` : `Lagret som versjon ${r.version}.`;
       const fresh = (await get('api/admin/export')).items;
       Object.assign(all, fresh);
       showList();
     } catch (e) {
-      msg.textContent = e.status === 409 ? `Noen har lagret en nyere versjon (${e.body.version}). Hent den før du lagrer.` : `Ikke lagret: ${e.message}`;
+      if (e.status === 409 && e.body?.deleted) {
+        const again = el('button', 'hn-btn', 'Legg inn igjen'); again.type = 'button';
+        again.addEventListener('click', () => store(true));
+        msg.replaceChildren(`Dette er slettet (siste versjon ${e.body.version ?? '–'}). Det lagres ikke uten at du ber om det. `, again);
+        return;
+      }
+      msg.textContent = e.status === 409 ? `Noen har lagret en nyere versjon (${e.body?.version ?? '–'}). Hent den før du lagrer.` : `Ikke lagret: ${e.message}`;
     }
-  });
+  }
+  save.addEventListener('click', () => store());
   exp.addEventListener('click', async () => {
     const data = await get('api/admin/export');
     const a = el('a');
@@ -84,16 +92,17 @@ export async function editor(box, { get, el }) {
     let data;
     try { data = JSON.parse(await file.text()); } catch { msg.textContent = 'Fila er ikke gyldig JSON.'; return; }
     const items = Array.isArray(data.items) ? data.items : Object.values(data.items || {}).flat();
-    let ok = 0, same = 0, bad = 0;
+    // Det som er slettet, legges ikke inn igjen av importen: det telles og må legges inn igjen for seg
+    let ok = 0, same = 0, bad = 0, gone = 0;
     for (const x of items) {
       const body = x.body ?? bodyOf(x);
       try {
         const r = await send('PUT', `api/admin/items/${x.kind}/${x.id}`, { body, parent: x.parent ?? null, sort: x.sort ?? 0, published: !!x.published });
         if (r.unchanged) same++; else ok++;
-      } catch { bad++; }
-      msg.textContent = `Importerer … ${ok + same + bad} av ${items.length}`;
+      } catch (e) { if (e.status === 409 && e.body?.deleted) gone++; else bad++; }
+      msg.textContent = `Importerer … ${ok + same + bad + gone} av ${items.length}`;
     }
-    msg.textContent = `Importert: ${ok} lagret, ${same} uendret${bad ? `, ${bad} med feil` : ''}.`;
+    msg.textContent = `Importert: ${ok} lagret, ${same} uendret${gone ? `, ${gone} slettet fra før (ikke lagt inn)` : ''}${bad ? `, ${bad} med feil` : ''}.`;
     Object.assign(all, (await get('api/admin/export')).items);
     showList();
     imp.value = '';

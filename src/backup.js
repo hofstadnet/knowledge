@@ -6,7 +6,8 @@
 // ingen personer, adresser eller tokener.
 import { ensureSchema } from './store.js';
 
-export const BACKUP_TABLES = ['items', 'versions'];
+// removed er slettemerkene (src/store.js): uten dem kunne slettet innhold komme tilbake etter en gjenoppretting
+export const BACKUP_TABLES = ['items', 'versions', 'removed'];
 export const KEEP_DAYS = 35;
 const DAY = 86400000;
 

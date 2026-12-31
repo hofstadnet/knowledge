@@ -92,6 +92,17 @@ test('eieren lagrer nye versjoner og ser utkast', async () => {
   assert.equal(stale.status, 409);
   assert.equal(stale.body.version, 2);
   assert.equal((await call(e, '/api/admin/items/page/ny/versions')).body.length, 2);
+  // Sletting fra en gammel versjon gir konflikt; slettet innhold kommer bare tilbake med restore
+  assert.equal((await call(e, '/api/admin/items/page/ny?base=1', { method: 'DELETE' })).status, 409);
+  assert.equal((await call(e, '/api/admin/items/page/ny?base=2', { method: 'DELETE' })).body.removed, true);
+  const old = await call(e, '/api/admin/items/page/ny', { method: 'PUT', body: { ...body, base: 2 } });
+  assert.equal(old.status, 409);
+  assert.equal(old.body.deleted, true);
+  assert.equal((await call(e, '/api/admin/items/page/ny', { method: 'PUT', body })).status, 409);
+  assert.deepEqual((await call(e, '/api/admin/export')).body.removed.map((r) => [r.id, r.version]), [['ny', 2]]);
+  const back = await call(e, '/api/admin/items/page/ny', { method: 'PUT', body: { ...body, restore: true } });
+  assert.equal(back.body.version, 3);
+  assert.equal(back.body.restored, true);
   assert.equal((await call(e, '/api/admin/items/page/ny/versions/1')).body.title, 'Ny side');
   assert.equal((await call(e, '/api/admin/items/fig/ond', { method: 'PUT', body: { body: { title: 'F', alt: 'a', viewBox: '0 0 1 1', base: [['script', {}]] } } })).status, 400);
   assert.equal((await call(e, '/api/admin/items/ukjent/x')).status, 400);

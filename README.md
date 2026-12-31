@@ -16,8 +16,9 @@ Repoet har bare motoren. Tekst, spørsmål, tegninger, øvelser og kilder står 
 - Innloggingen sjekkes av Workeren selv (`src/access.js`): JWT fra Access, og tilgangen fra Konto
   (`ACCOUNT.access(email, 'kunnskap')`). Eieren (`OWNER_EMAIL`) slipper alltid inn og er den eneste som kan skrive
   innhold. Alle andre trenger krysset for Kunnskap i Konto, så en elev kan få bare kurset.
-- D1 `hofstadnet-knowledge`: `items` (det som vises nå) og `versions` (alle versjonene, skrives aldri over).
-  Sikkerhetskopi hver natt til R2 `knowledge-backup`, 35 dager (`src/backup.js`), gjenoppretting med
+- D1 `hofstadnet-knowledge`: `items` (det som vises nå), `versions` (alle versjonene, skrives aldri over) og
+  `removed` (slettemerket med siste versjon). Noe som er slettet, legges bare inn igjen når eieren ber om det
+  ([docs/innhold.md](docs/innhold.md#versjoner-konflikter-og-sletting)). Sikkerhetskopi hver natt til R2 `knowledge-backup`, 35 dager (`src/backup.js`), gjenoppretting med
   `scripts/restore.mjs`.
 - Øvelsene henter varsel og målinger fra Været i nettleseren (`../vaeret/api/v1/…`) med personens egen innlogging.
   Kunnskap kopierer ingen værdata. Eksempeldagene er dager eieren har valgt ut, med sporene fra dagen på kart og som

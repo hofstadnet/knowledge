@@ -51,3 +51,22 @@ test('gjenopprettingen stopper når en del ikke stemmer', async () => {
   assert.throws(() => buildRestore({ ...files, 'items.json': '[]' }), /stemmer ikke/);
   assert.throws(() => buildRestore({ ...files, 'manifest.json': '{"parts":[]}' }), /mangler i manifestet/);
 });
+
+test('slettemerkene er med i kopien, så slettet innhold ikke kommer tilbake etter gjenoppretting (Codex F06)', async () => {
+  const { remove } = await import('../../src/store.js');
+  const e = await env();
+  const page = ITEMS.find((x) => x.kind === 'page') || ITEMS[0];
+  await remove(e.DB, page.kind, page.id);
+  await backup(e, NOW);
+  const files = filesOf(e, '2027-01-10');
+  assert.equal(JSON.parse(files['manifest.json']).rows.removed, 1);
+  const { sql, rows } = buildRestore(files);
+  assert.equal(rows.removed, 1);
+  for (const s of sql.trim().split('\n')) await e.DB.prepare(s).run();
+  await assert.rejects(put(e.DB, { ...page, base: null }), (x) => x.deleted === true);
+  // Eldre kopier uten slettemerker kan fortsatt leses inn
+  const man = JSON.parse(files['manifest.json']);
+  const old = { ...files, 'manifest.json': JSON.stringify({ ...man, parts: man.parts.filter((p) => p.table !== 'removed') }) };
+  delete old['removed.json'];
+  assert.equal(buildRestore(old).rows.removed, undefined);
+});

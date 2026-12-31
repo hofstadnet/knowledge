@@ -154,3 +154,21 @@ test('en eldre eksempeldag uten stasjon sier at varselet mangler, og viser spore
   await expect(page.getByText('Bare sporene.')).toBeVisible();
   expect(wx).toBe(0);
 });
+
+// Codex F06: en gammel redigering etter sletting skal gi konflikt, ikke vekke tingen til live
+test('Innhold: en gammel redigering av noe som er slettet, lagres bare når eieren ber om det', async ({ page, request, baseURL }) => {
+  const headers = { Origin: baseURL };
+  const put = await request.put(`${baseURL}/api/admin/items/page/prove-slettes`, { data: { published: true, body: { title: 'Slettes', text: ['a'] } }, headers });
+  expect(put.ok()).toBeTruthy();
+  await page.goto('/#/innhold');
+  await page.locator('select').first().selectOption('page');
+  await page.locator('.kn-item', { hasText: 'prove-slettes' }).click();
+  await expect(page.getByText(/^Versjon \d+\./)).toBeVisible();
+  // Slettes et annet sted mens redigeringen står åpen
+  expect((await request.delete(`${baseURL}/api/admin/items/page/prove-slettes`, { headers })).ok()).toBeTruthy();
+  await page.getByRole('button', { name: 'Lagre som ny versjon' }).click();
+  await expect(page.getByText(/Dette er slettet/)).toBeVisible();
+  expect((await request.get(`${baseURL}/api/v1/pages/prove-slettes`)).status()).toBe(404);
+  await page.getByRole('button', { name: 'Legg inn igjen' }).click();
+  await expect(page.getByText(/Lagt inn igjen som versjon/)).toBeVisible();
+});

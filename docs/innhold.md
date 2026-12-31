@@ -34,3 +34,19 @@ Innhold › Importer fra fil tar samme form som eksporten (`{ items: { lesson: [
 Det som ikke er publisert, ser bare eieren. En leksjon er synlig for andre bare når den selv, nivået og faget er
 publisert. Samme regel (`lessonVisible` i `src/api.js`) gjelder treet, leksjonen og søket, så et søketreff alltid kan
 åpnes.
+
+## Versjoner, konflikter og sletting
+
+- Hver lagring blir en ny versjon. Redigeringen sender versjonen den så på (`base`). Er det lagret noe nyere siden,
+  gis 409 med siste versjon, og ingenting lagres.
+- Sletting (`DELETE /api/admin/items/<type>/<id>`, valgfritt `?base=<versjon>`) tar tingen bort fra lesingen og
+  setter et slettemerke i `removed` med siste versjon. Versjonene blir stående.
+- Lagring av noe som er slettet gir 409 med `deleted: true`, også fra en gammel redigering og fra importen. Det legges
+  bare inn igjen med `restore: true` (knappen «Legg inn igjen» under Innhold). Importen hopper over det som er slettet
+  og teller det for seg.
+- Sjekken og skrivingen er én operasjon i D1 (`put` i `src/store.js`): lagres eller slettes det samtidig, lagres
+  ingenting, og den som kom sist, får 409.
+- Skrives innhold rett i D1 utenom Workeren (store innlastinger), må `removed` tas med: en rad der betyr at tingen er
+  slettet, og den skal slettes når tingen legges inn igjen.
+- Slettemerkene er med i sikkerhetskopien og settes tilbake av `scripts/restore.mjs`. Kopier fra før 1.1.2027 har
+  dem ikke; da blir merkene i databasen stående.
