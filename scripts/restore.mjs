@@ -37,6 +37,9 @@ export function buildRestore(files) {
     if (createHash('sha256').update(text).digest('hex') !== p.sha256) throw new Error(`${p.table}.json stemmer ikke med manifestet`);
     const list = JSON.parse(text);
     if (!Array.isArray(list) || list.length !== p.rows) throw new Error(`${p.table}.json har feil antall rader`);
+    // Tabellene lages når de mangler, så kopien også kan leses inn i en tom database (øvelsen i et eget miljø)
+    if (p.table === 'items') out.push('CREATE TABLE IF NOT EXISTS items (kind TEXT NOT NULL, id TEXT NOT NULL, parent TEXT, sort INTEGER NOT NULL DEFAULT 0, published INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (kind, id));');
+    if (p.table === 'versions') out.push('CREATE TABLE IF NOT EXISTS versions (kind TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL, parent TEXT, sort INTEGER NOT NULL DEFAULT 0, published INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL, PRIMARY KEY (kind, id, version));');
     if (p.table === 'removed') out.push('CREATE TABLE IF NOT EXISTS removed (kind TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id));');
     if (p.table === 'items' || p.table === 'removed') out.push(`DELETE FROM ${p.table};`);
     for (const r of list) {
