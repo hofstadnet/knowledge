@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from '../support/d1.mjs';
-import { put, get, list, versions, version, remove } from '../../src/store.js';
+import { put, get, list, versions, version, remove, removedList } from '../../src/store.js';
 import { tree, lesson, search } from '../../src/api.js';
 import { ITEMS } from '../support/innhold.mjs';
 
@@ -27,13 +27,56 @@ test('lagring fra en gammel versjon gir konflikt', async () => {
   await assert.rejects(put(db, { ...a, body: { title: 'C', text: ['c'] }, base: 1 }), (e) => e.conflict === 2);
 });
 
-test('sletting tar bort fra lesingen, men versjonene blir', async () => {
+test('sletting tar bort fra lesingen, men versjonene blir, og bare restore legger den inn igjen', async () => {
   const db = fakeD1();
   await put(db, { kind: 'page', id: 'side', published: true, body: { title: 'A', text: ['a'] } });
-  assert.deepEqual(await remove(db, 'page', 'side'), { removed: true });
+  assert.deepEqual(await remove(db, 'page', 'side'), { removed: true, version: 1 });
+  assert.deepEqual(await remove(db, 'page', 'side'), { removed: false });
   assert.equal(await get(db, 'page', 'side'), null);
   assert.equal((await versions(db, 'page', 'side')).length, 1);
-  assert.equal((await put(db, { kind: 'page', id: 'side', published: true, body: { title: 'B', text: ['b'] } })).version, 2);
+  assert.deepEqual(await removedList(db), [{ kind: 'page', id: 'side', version: 1, at: (await db.prepare('SELECT at FROM removed').first()).at }]);
+  // Uten restore: konflikt, også uten base (import)
+  await assert.rejects(put(db, { kind: 'page', id: 'side', published: true, body: { title: 'B', text: ['b'] } }), (e) => e.deleted === true && e.conflict === 1);
+  assert.deepEqual(await put(db, { kind: 'page', id: 'side', published: true, body: { title: 'B', text: ['b'] }, restore: true }), { version: 2, restored: true });
+  assert.equal((await get(db, 'page', 'side')).title, 'B');
+  assert.deepEqual(await removedList(db), []);
+});
+
+test('en gammel redigering etter sletting gir konflikt, ikke ny publisert versjon (Codex F06)', async () => {
+  const db = fakeD1();
+  const a = { kind: 'page', id: 'side', published: true, body: { title: 'A', text: ['a'] } };
+  await put(db, a);
+  await remove(db, 'page', 'side');
+  await assert.rejects(put(db, { ...a, body: { title: 'Gammel', text: ['x'] }, base: 1 }), (e) => e.deleted === true);
+  assert.equal(await get(db, 'page', 'side', { owner: true }), null);
+  assert.equal((await versions(db, 'page', 'side')).length, 1);
+});
+
+test('sletting fra en gammel versjon gir konflikt', async () => {
+  const db = fakeD1();
+  const a = { kind: 'page', id: 'side', published: true, body: { title: 'A', text: ['a'] } };
+  await put(db, a);
+  await put(db, { ...a, body: { title: 'B', text: ['b'] }, base: 1 });
+  await assert.rejects(remove(db, 'page', 'side', { base: 1 }), (e) => e.conflict === 2);
+  assert.ok(await get(db, 'page', 'side'));
+});
+
+test('sletting mellom sjekken og skrivingen lagrer ingenting', async () => {
+  const db = fakeD1();
+  const a = { kind: 'page', id: 'side', published: true, body: { title: 'A', text: ['a'] } };
+  await put(db, a);
+  // Slettes rett etter at put har lest items (første first())
+  const prep = db.prepare;
+  let n = 0;
+  db.prepare = (sql) => {
+    const st = prep(sql);
+    if (!/^SELECT version, body/.test(sql)) return st;
+    return { bind: (...x) => { const b = st.bind(...x); return { ...b, first: async () => { const r = await b.first(); if (n++ === 0) db.raw.exec("DELETE FROM items; INSERT INTO removed VALUES ('page','side',1,0)"); return r; } }; } };
+  };
+  await assert.rejects(put(db, { ...a, body: { title: 'B', text: ['b'] }, base: 1 }), (e) => e.deleted === true);
+  db.prepare = prep;
+  assert.equal(await get(db, 'page', 'side', { owner: true }), null);
+  assert.equal((await versions(db, 'page', 'side')).length, 1);
 });
 
 test('ugyldig id og kropp stoppes før lagring', async () => {

@@ -10,7 +10,7 @@
 
 import { userFor, sameSiteWrite } from './access.js';
 import { tree, lesson, plain, search, exerciseWithDays } from './api.js';
-import { put, get, versions, version, remove, list, ensureSchema } from './store.js';
+import { put, get, versions, version, remove, removedList, list, ensureSchema } from './store.js';
 import { KINDS } from './schema.js';
 
 export const PRODUKT_VERSION = 1;
@@ -30,6 +30,12 @@ export function menu(user, subjects = []) {
   if (user.owner) items.push({ id: 'innhold', label: 'Innhold', href: '#/innhold', icon: 'innstillinger', group: 'Eier' });
   return { v: PRODUKT_VERSION, items: items.slice(0, 14) };
 }
+
+// Konflikt (409): noen har lagret eller slettet siden. version er siste versjon, deleted at tingen er slettet og bare kan
+// legges inn igjen med restore. Andre RangeError er feil i det som ble sendt (400).
+const conflictOr400 = (e) => ('conflict' in e
+  ? json({ error: e.message, version: e.conflict ?? null, deleted: !!e.deleted }, 409)
+  : json({ error: e.message }, 400));
 
 async function produkt(path, url, user, env) {
   const cache = 'private, max-age=60';
@@ -92,7 +98,7 @@ export async function handleApi(req, env) {
     await ensureSchema(db);
     const out = {};
     for (const k of KINDS) out[k] = await list(db, k, { owner: true });
-    return json({ v: 1, at: new Date().toISOString(), items: out });
+    return json({ v: 1, at: new Date().toISOString(), items: out, removed: await removedList(db) });
   }
   if ((m = path.match(/^\/api\/admin\/items\/([a-z]{2,10})\/([a-z0-9-]{1,60})(?:\/versions(?:\/(\d{1,6}))?)?$/))) {
     const kind = kindOf(m[1]), id = m[2];
@@ -105,13 +111,19 @@ export async function handleApi(req, env) {
       let b;
       try { b = await req.json(); } catch { return json({ error: 'ugyldig JSON' }, 400); }
       try {
-        return json(await put(db, { kind, id, parent: b.parent ?? null, sort: b.sort ?? 0, published: !!b.published, body: b.body, base: b.base ?? null }));
+        return json(await put(db, { kind, id, parent: b.parent ?? null, sort: b.sort ?? 0, published: !!b.published, body: b.body, base: b.base ?? null, restore: b.restore === true }));
       } catch (e) {
-        if (e instanceof RangeError) return json({ error: e.message, ...(e.conflict ? { version: e.conflict } : {}) }, e.conflict ? 409 : 400);
+        if (e instanceof RangeError) return conflictOr400(e);
         throw e;
       }
     }
-    if (req.method === 'DELETE' && !sub) return json(await remove(db, kind, id));
+    if (req.method === 'DELETE' && !sub) {
+      const q = new URL(req.url).searchParams.get('base');
+      try { return json(await remove(db, kind, id, { base: /^\d{1,6}$/.test(q || '') ? Number(q) : null })); } catch (e) {
+        if (e instanceof RangeError) return conflictOr400(e);
+        throw e;
+      }
+    }
   }
   return json({ error: 'Ikke funnet' }, 404);
 }

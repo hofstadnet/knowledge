@@ -1,6 +1,6 @@
 // Legger innhold fra en JSON-fil inn i Kunnskap, lokalt: node scripts/load.mjs innhold.json [http://localhost:4346]
 // Fila har { items: [{ kind, id, parent, sort, published, body }] } (eksporten fra Innhold har samme form per type).
-// Hver ting blir en ny versjon (uendret innhold gir ingen ny versjon). I drift brukes «Importer fra fil» under Innhold.
+// Hver ting blir en ny versjon (uendret innhold gir ingen ny versjon). Det som er slettet, legges ikke inn igjen (409). I drift brukes «Importer fra fil» under Innhold.
 // Innholdet selv ligger aldri i repoet (beslutning 0001).
 import { readFileSync } from 'node:fs';
 
