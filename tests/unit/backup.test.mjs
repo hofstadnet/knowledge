@@ -70,3 +70,10 @@ test('slettemerkene er med i kopien, så slettet innhold ikke kommer tilbake ett
   delete old['removed.json'];
   assert.equal(buildRestore(old).rows.removed, undefined);
 });
+
+test('README nevner alle tabellene i kopien (Codex F25: dokumentasjonen følger koden)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { BACKUP_TABLES } = await import('../../src/backup.js');
+  const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+  for (const t of BACKUP_TABLES) assert.ok(readme.includes('`' + t + '`'), `README mangler \`${t}\``);
+});
