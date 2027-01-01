@@ -14,5 +14,10 @@
     "@playwright/test": "1.66.1",
     "gifenc": "1.0.3",
     "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "^8.23.4"
+    }
   }
 }
