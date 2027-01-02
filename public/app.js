@@ -63,8 +63,8 @@ const lessonsOf = (s) => s.levels.flatMap((l) => l.lessons);
 /** Forsiden: hva Kunnskap er, hvordan den brukes, og ett kort per fag. Nye fag legges inn i databasen og kommer med
  * her av seg selv, også de som er planlagt (soon). */
 function overview() {
+  // Overskrift og ingress som de andre delene: logoen står i menyen, ikke over overskriften (docs/like-funksjoner.md i account)
   const kids = [el('section', 'kn-hero', null,
-    el('span', 'kn-hero-logo', null, ikon('bok')),
     el('div', null, null, el('h1', 'page-title', 'Kunnskap'),
       el('p', 'kn-lead', 'Kurs og guider for piloter. Velg et fag og jobb deg gjennom nivåene, alene eller sammen med gruppa i teoritimen.')))];
   const how = [
@@ -75,7 +75,7 @@ function overview() {
   ];
   kids.push(el('ul', 'kn-how', null, ...how.map(([i, t, d]) => el('li', null, null, el('span', 'kn-how-ico', null, ikon(i)), el('strong', null, t), el('span', null, d)))));
   kids.push(el('h2', null, 'Fag'));
-  if (!tree.subjects.length) kids.push(el('p', 'quiet', me?.owner ? 'Ingen fag ennå. Legg inn innhold under Innhold.' : 'Ingen fag ennå.'));
+  if (!tree.subjects.length) kids.push(el('p', 'hn-empty', me?.owner ? 'Ingen fag ennå. Legg inn innhold under Innhold.' : 'Ingen fag ennå.'));
   const grid = el('div', 'kn-subjects');
   for (const s of tree.subjects) grid.append(subjectCard(s));
   kids.push(grid);

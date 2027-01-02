@@ -62,7 +62,10 @@ h2 { font: 600 11.5px/1.2 var(--mono); text-transform: uppercase; letter-spacing
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font: 16px/1.5 var(--body); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; min-height: 100vh; }
 :where(:root[data-theme="dark"]) body { background: radial-gradient(120% 60% at 50% -10%, #14303F 0%, transparent 60%), linear-gradient(180deg, var(--bg-2), var(--bg) 420px); background-attachment: fixed; }
-main { max-width: 1100px; margin: 0 auto; padding: 12px 14px 56px; }
+main { max-width: var(--hn-max, 1480px); margin: 0 auto; padding: 12px 14px 56px; }
+/* Med sidemenyen på PC: samme bredde og marg som de andre delene (--hn-max, --hn-pad, --hn-pad-top i fellespakken), så
+   overskriften står på samme sted når man bytter side. Storskjermen (kn-big) har sin egen. */
+@media (min-width: 861px) { body.hn-has-side:not(.kn-big) main { padding: var(--hn-pad-top, 32px) var(--hn-pad, 40px) 56px; } }
 a { color: var(--link); }
 h1, h2, h3 { font-family: var(--display); color: var(--ink); letter-spacing: -.02em; }
 .page-title { margin: 8px 0 14px; font: 700 clamp(24px, 3vw, 32px)/1.15 var(--display); }
@@ -91,7 +94,7 @@ h2 { font: 650 18px/1.3 var(--display); margin: 26px 0 10px; }
 .kn-crumb a { color: inherit; }
 /* Forsiden: innledning, hvordan, og ett kort per fag */
 .kn-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.kn-hero { display: flex; align-items: center; gap: 18px; margin: 18px 0 8px; }
+.kn-hero { display: flex; align-items: center; gap: 18px; margin: 0 0 8px; }
 .kn-hero .page-title { margin: 0 0 6px; }
 .kn-hero-logo, .kn-subject-logo { display: inline-grid; place-items: center; flex: none; border-radius: 16px; background: var(--logo-bg, var(--primary)); color: var(--logo-t, var(--on-primary)); }
 .kn-hero-logo { width: 64px; height: 64px; } .kn-hero-logo .kn-ico { width: 38px; height: 38px; stroke-width: 2.2; }
@@ -375,10 +378,9 @@ body.kn-big .kn-q summary { font-size: clamp(18px, 1.5vw, 24px); }
 body.kn-big .kn-q p { font-size: clamp(18px, 1.4vw, 23px); }
 body.kn-big .k-label { font-size: 15px; }
 
-.app-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; max-width: 1100px; margin: 0 auto; padding: 18px 14px 28px; font-size: 14px; }
-/* Ved siden av menyen på bred skjerm: like bred som innholdet (main), så lenkene står midt under siden og ikke midt i
-   hele skjermen. Fellespakken gir footer samme marg til venstre som main. */
-@media (min-width: 861px) { body.hn-has-side > .app-foot { margin-right: auto; } }
+/* Bunnteksten har formen fra fellespakken (shell.css); her bare bredden og margen, som main */
+.app-foot { max-width: var(--hn-max, 1480px); margin: 0 auto; padding: 18px 14px 28px; }
+@media (min-width: 861px) { body.hn-has-side > .app-foot { margin-right: auto; padding-left: var(--hn-pad, 40px); padding-right: var(--hn-pad, 40px); } }
 .app-foot a { color: var(--soft); }
 
 /* Bilde og GIF av tegningen (fig.js, snap.js) */
